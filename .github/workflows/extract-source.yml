@@ -1,0 +1,35 @@
+name: Extract readable app source for maintenance
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-source.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Expand the current gzip bundle into readable JavaScript
+        run: |
+          mkdir -p src
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import zlib from 'node:zlib';
+          const encoded = fs.readFileSync('public/app.gz.b64', 'utf8').trim();
+          const decoded = zlib.gunzipSync(Buffer.from(encoded, 'base64')).toString('utf8');
+          fs.writeFileSync('src/app.js', decoded + '\n');
+          console.log('Expanded src/app.js:', decoded.length, 'characters');
+          NODE
+      - name: Commit expanded source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/app.js
+          git commit -m "Expose readable app source for WebGPU maintenance"
+          git push
