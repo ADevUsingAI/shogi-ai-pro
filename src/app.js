@@ -515,6 +515,7 @@ const UI = {
   selectedOwner: HUMAN,
   legalTargets: [],
   drag: null,
+  suppressNextClick: false,
   turnToken: 0,
   timer: null,
   gpuBusy: false,
@@ -792,7 +793,14 @@ const UI = {
     this.draw();
   },
 
+  consumeSuppressedClick() {
+    if (!this.suppressNextClick) return false;
+    this.suppressNextClick = false;
+    return true;
+  },
+
   boardClick(event) {
+    if (this.consumeSuppressedClick()) return;
     const cell = event.target.closest(".cell");
     if (!cell || this.game.winner !== null || this.drag) return;
     const row = Number(cell.dataset.row);
@@ -811,6 +819,7 @@ const UI = {
   },
 
   handClick(event, side) {
+    if (this.consumeSuppressedClick()) return;
     const piece = event.target.closest(".piece");
     if (!piece || this.drag) return;
     this.selectHandPiece(Number(piece.dataset.index), side);
@@ -866,7 +875,11 @@ const UI = {
         ? candidate.drop === drag.from
         : candidate.from?.[0] === drag.from[0] && candidate.from?.[1] === drag.from[1])
     );
-    if (move) this.play(move);
+    if (move) {
+      this.suppressNextClick = true;
+      window.setTimeout(() => { this.suppressNextClick = false; }, 400);
+      this.play(move);
+    }
   },
 
   play(move) {
