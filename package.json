@@ -6,7 +6,7 @@
   "description": "元のプロトタイプデザインを継承した、iPhone向けどうぶつしょうぎWebGPU PWA",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "vite build && node scripts/finalize-pwa.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test"
   },
