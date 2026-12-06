@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import vm from 'node:vm';
+const source=gunzipSync(Buffer.from(readFileSync(new URL('../public/app.gz.b64',import.meta.url),'utf8').trim(),'base64')).toString('utf8');
+const context={document:{readyState:'loading',addEventListener(){}},console,Math,Array,Float32Array,Map,Set,Promise,Uint8Array,Error};
+vm.createContext(context);
+vm.runInContext(source+'\nglobalThis.__engine={Game,H,A,T};',context);
+const {Game,H,A,T}=context.__engine;
+test('初期配置は8枚で、双方に合法手がある',()=>{const g=new Game();assert.equal(g.b.flat().filter(Boolean).length,8);assert.ok(g.moves(H).length);assert.ok(g.moves(A).length);});
+test('ヒヨコは最奥段でニワトリに成る',()=>{const g=new Game();g.b=Array.from({length:4},()=>Array(3).fill(null));g.b[1][0]={t:T.P,o:H};g.move({f:[1,0],to:[0,0]});assert.equal(g.b[0][0].t,T.N);});
+test('取った駒を持ち駒に入れて打てる',()=>{const g=new Game();const m=g.moves().find(x=>x.f?.[0]===2&&x.f?.[1]===1&&x.to[0]===1&&x.to[1]===1);assert.ok(m);g.move(m);assert.equal(g.h[H][0],T.P);g.turn=H;const d=g.moves().find(x=>x.drop!==undefined);assert.ok(d);g.move(d);assert.equal(g.b[d.to[0]][d.to[1]].o,H);});
+test('同じ列にヒヨコがある場合は二歩を禁止する',()=>{const g=new Game();g.b[2][0]={t:T.P,o:H};g.h[H]=[T.P];assert.equal(g.moves(H).some(m=>m.drop!==undefined&&m.to[1]===0),false);});
+test('相手の利きがない最奥段へのライオン到達でトライ勝ち',()=>{const g=new Game();g.b=Array.from({length:4},()=>Array(3).fill(null));g.b[1][1]={t:T.L,o:H};g.b[3][0]={t:T.L,o:A};g.turn=H;g.move({f:[1,1],to:[0,1]});assert.equal(g.win,H);});
+test('AIの評価推論はWebGPU compute shaderを使いCPUエンジンへ切り替えない',()=>{assert.match(source,/createComputePipelineAsync/);assert.match(source,/@compute @workgroup_size/);assert.match(source,/navigator\.gpu/);assert.doesNotMatch(source,/YaneuraOu|WebAssembly|SIMD/);});
