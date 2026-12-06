@@ -118,12 +118,16 @@ test("PWAの起動・モジュール・キャッシュ参照がGitHub Pagesの�
 
   assert.match(html, /href="\.\/manifest\.webmanifest"/);
   assert.match(html, /src="\.\/src\/app\.js"/);
+  assert.match(html, /href="\.\/style\.css"/);
+  assert.doesNotMatch(html, /DecompressionStream|style\.gz\.b64/);
   assert.doesNotMatch(html, /createObjectURL|app\.gz\.b64/);
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.scope, "./");
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png"));
-  assert.match(sw, /koma-dobutsu-v7/);
+  assert.match(sw, /koma-dobutsu-v8/);
   assert.match(sw, /gpu-check\.html/);
+  assert.match(sw, /style\.css/);
+  assert.doesNotMatch(sw, /style\.gz\.b64/);
   assert.match(sw, /key\.startsWith\(CACHE_PREFIX\)/);
   assert.doesNotMatch(sw, /app\.gz\.b64/);
   assert.match(diagnostic, /read_write/);
