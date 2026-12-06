@@ -1,29 +1,131 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
-import vm from 'node:vm';
-const source=gunzipSync(Buffer.from(readFileSync(new URL('../public/app.gz.b64',import.meta.url),'utf8').trim(),'base64')).toString('utf8');
-const context={document:{readyState:'loading',addEventListener(){}},console,Math,Array,Float32Array,Map,Set,Promise,Uint8Array,Error};
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const source = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+const context = {
+  document: { readyState: "loading", addEventListener() {} },
+  console,
+  Math,
+  Array,
+  Float32Array,
+  Map,
+  Set,
+  Promise,
+  Uint8Array,
+  Error
+};
 vm.createContext(context);
-vm.runInContext(source+'\nglobalThis.__engine={Game,H,A,T};',context);
-const {Game,H,A,T}=context.__engine;
-test('初期配置は8枚で、双方に合法手がある',()=>{const g=new Game();assert.equal(g.b.flat().filter(Boolean).length,8);assert.ok(g.moves(H).length);assert.ok(g.moves(A).length);});
-test('ヒヨコは最奥段でニワトリに成る',()=>{const g=new Game();g.b=Array.from({length:4},()=>Array(3).fill(null));g.b[1][0]={t:T.P,o:H};g.move({f:[1,0],to:[0,0]});assert.equal(g.b[0][0].t,T.N);});
-test('取った駒を持ち駒に入れて打てる',()=>{const g=new Game();const m=g.moves().find(x=>x.f?.[0]===2&&x.f?.[1]===1&&x.to[0]===1&&x.to[1]===1);assert.ok(m);g.move(m);assert.equal(g.h[H][0],T.P);g.turn=H;const d=g.moves().find(x=>x.drop!==undefined);assert.ok(d);g.move(d);assert.equal(g.b[d.to[0]][d.to[1]].o,H);});
-test('同じ列にヒヨコがある場合は二歩を禁止する',()=>{const g=new Game();g.b[2][0]={t:T.P,o:H};g.h[H]=[T.P];assert.equal(g.moves(H).some(m=>m.drop!==undefined&&m.to[1]===0),false);});
-test('相手の利きがない最奥段へのライオン到達でトライ勝ち',()=>{const g=new Game();g.b=Array.from({length:4},()=>Array(3).fill(null));g.b[1][1]={t:T.L,o:H};g.b[3][0]={t:T.L,o:A};g.turn=H;g.move({f:[1,1],to:[0,1]});assert.equal(g.win,H);});
-test('AIの評価推論はWebGPU compute shaderを使いCPUエンジンへ切り替えない',()=>{assert.match(source,/createComputePipelineAsync/);assert.match(source,/@compute @workgroup_size/);assert.match(source,/navigator\.gpu/);assert.doesNotMatch(source,/YaneuraOu|WebAssembly|SIMD/);});
-test('GitHub Pages向けPWAの起動先とアセット参照がdistルートで一致する',()=>{
- const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- const manifest=JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8'));
- const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
- assert.match(html,/\.\/manifest\.webmanifest/);
- assert.match(html,/loadGzip\('style\.gz\.b64'\)/);
- assert.match(html,/loadGzip\('app\.gz\.b64'\)/);
- assert.equal(manifest.start_url,'./');
- assert.equal(manifest.scope,'./');
- assert.ok(manifest.icons.some(icon=>icon.src==='./assets/apple-touch-icon.png'));
- assert.match(sw,/\.\/manifest\.webmanifest/);
- assert.match(sw,/\.\/app\.gz\.b64/);
+vm.runInContext(
+  source + "\nglobalThis.__engine = { Game, HUMAN, COMPUTER, PIECES, WGSL, encodePosition };",
+  context
+);
+const { Game, HUMAN, COMPUTER, PIECES, WGSL, encodePosition } = context.__engine;
+
+test("初期配置は8枚で、双方に合法手がある", () => {
+  const game = new Game();
+  assert.equal(game.board.flat().filter(Boolean).length, 8);
+  assert.ok(game.legalMoves(HUMAN).length > 0);
+  assert.ok(game.legalMoves(COMPUTER).length > 0);
+});
+
+test("ヒヨコが最奥段へ進むとニワトリに成る", () => {
+  const game = new Game();
+  game.board = Array.from({ length: 4 }, () => Array(3).fill(null));
+  game.board[1][0] = { type: "chick", owner: HUMAN };
+  game.board[3][2] = { type: "lion", owner: COMPUTER };
+  game.move({ from: [1, 0], to: [0, 0] });
+  assert.equal(game.board[0][0].type, "hen");
+});
+
+test("取った駒は持ち駒に入り、盤上に打てる", () => {
+  const game = new Game();
+  const capture = game.legalMoves(HUMAN).find(move =>
+    move.from?.[0] === 2 && move.from?.[1] === 1 &&
+    move.to[0] === 1 && move.to[1] === 1
+  );
+  assert.ok(capture);
+  game.move(capture);
+  assert.ok(game.hands[HUMAN].includes("chick"));
+
+  game.turn = HUMAN;
+  const drop = game.legalMoves(HUMAN).find(move => move.drop !== undefined && move.to[0] === 2 && move.to[1] === 0);
+  assert.ok(drop);
+  game.move(drop);
+  assert.equal(game.board[2][0].type, "chick");
+  assert.equal(game.board[2][0].owner, HUMAN);
+});
+
+test("同じ列に自分のヒヨコがある場合は二歩を禁止する", () => {
+  const game = new Game();
+  game.hands[HUMAN] = ["chick"];
+  const drops = game.legalMoves(HUMAN).filter(move => move.drop !== undefined);
+  assert.equal(drops.some(move => move.to[1] === 1), false);
+  assert.ok(drops.some(move => move.to[1] !== 1));
+});
+
+test("ライオンが安全にトライ位置へ到達すると勝利する", () => {
+  const game = new Game();
+  game.board = Array.from({ length: 4 }, () => Array(3).fill(null));
+  game.board[1][1] = { type: "lion", owner: HUMAN };
+  game.board[3][0] = { type: "lion", owner: COMPUTER };
+  game.move({ from: [1, 1], to: [0, 1] });
+  assert.equal(game.winner, HUMAN);
+});
+
+test("ライオンを取ると即時に勝利する", () => {
+  const game = new Game();
+  game.board = Array.from({ length: 4 }, () => Array(3).fill(null));
+  game.board[1][1] = { type: "lion", owner: HUMAN };
+  game.board[0][1] = { type: "lion", owner: COMPUTER };
+  game.move({ from: [1, 1], to: [0, 1] });
+  assert.equal(game.winner, HUMAN);
+});
+
+test("相手に合法手が残らない場合は直前に動いた側が勝つ", () => {
+  const game = new Game();
+  game.board = Array.from({ length: 4 }, () => Array(3).fill(null));
+  game.board[2][2] = { type: "giraffe", owner: HUMAN };
+  game.board[3][0] = { type: "chick", owner: COMPUTER };
+  game.move({ from: [2, 2], to: [2, 1] });
+  assert.equal(game.legalMoves(COMPUTER).length, 0);
+  assert.equal(game.winner, HUMAN);
+});
+
+test("評価器はWebGPUで書き込み可能な出力バッファを使う", () => {
+  assert.match(WGSL, /var<storage, read_write> results: array<f32>/);
+  assert.match(source, /createComputePipelineAsync/);
+  assert.match(source, /navigator\.gpu\.requestAdapter/);
+  assert.match(source, /powerPreference: "low-power"/);
+  assert.match(source, /GPU計算の自己テスト中/);
+  assert.doesNotMatch(source, /YaneuraOu|WebAssembly|SIMD/);
+});
+
+test("GPU向け特徴量は133要素で有限値", () => {
+  const game = new Game();
+  const values = encodePosition(game, HUMAN);
+  assert.equal(values.length, 133);
+  assert.ok(Array.from(values).every(Number.isFinite));
+  assert.ok(values.some(value => value > 0));
+});
+
+test("PWAの起動・モジュール・キャッシュ参照がGitHub Pagesのサブパスに対応する", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const manifest = JSON.parse(readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
+  const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+  const diagnostic = readFileSync(new URL("../public/gpu-check.html", import.meta.url), "utf8");
+
+  assert.match(html, /href="\.\/manifest\.webmanifest"/);
+  assert.match(html, /src="\.\/src\/app\.js"/);
+  assert.doesNotMatch(html, /createObjectURL|app\.gz\.b64/);
+  assert.equal(manifest.start_url, "./");
+  assert.equal(manifest.scope, "./");
+  assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png"));
+  assert.match(sw, /koma-dobutsu-v7/);
+  assert.match(sw, /gpu-check\.html/);
+  assert.match(sw, /key\.startsWith\(CACHE_PREFIX\)/);
+  assert.doesNotMatch(sw, /app\.gz\.b64/);
+  assert.match(diagnostic, /read_write/);
+  assert.match(diagnostic, /dispatchWorkgroups/);
 });
