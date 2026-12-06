@@ -1,16 +1,14 @@
 {
-  "name": "ai-shogi-pro",
+  "name": "koma-kids-shogi",
   "private": true,
-  "version": "1.0.0",
-  "description": "どうぶつしょうぎとYaneuraOu WASM本将棋アプリ",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "子ども向け将棋PWA。WebGPUニューラル評価器を搭載。",
   "scripts": {
-    "setup:engine": "node scripts/setup-engine.mjs",
-    "dev": "npm run setup:engine && vite --host 0.0.0.0",
-    "build": "npm run setup:engine && vite build",
-    "preview": "vite preview --host 0.0.0.0"
-  },
-  "dependencies": {
-    "yaneuraou.wasm": "0.1.2"
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test"
   },
   "devDependencies": {
     "vite": "^6.0.0"

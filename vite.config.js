@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 export default defineConfig({
-  publicDir: 'public',
-  server: { headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } },
-  preview: { headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } }
+  base: './',
+  server: { host: '0.0.0.0' },
+  preview: { host: '0.0.0.0' },
+  build: { target: 'es2022', sourcemap: false }
 });
