@@ -226,3 +226,20 @@
         #confetti-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1500; display: none; }
     
 #gpu-state{font-size:.72rem;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(120,120,120,.14);white-space:nowrap}#gpu-state.gpu-ready{background:rgba(52,199,89,.18);color:#16803a}.piece.chosen{outline:3px solid #34c759;transform:scale(1.06)}.piece.enemy.chosen{transform:rotate(180deg) scale(1.06)}.highlight-move,.highlight-capture{display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#16803a}.highlight-capture{color:#d92d20}.cell{cursor:pointer}.setting-note{font-size:.78rem;color:#777;line-height:1.5}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}\n
+
+/* iPhone GPU status and recovery controls */
+#btn-gpu-retry{border:1px solid rgba(129,91,44,.24);background:rgba(255,255,255,.76);color:#684b2b;border-radius:999px;padding:6px 11px;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap}
+#btn-gpu-retry[hidden]{display:none!important}
+#btn-gpu-retry:disabled{opacity:.55}
+#gpu-check-link{font-size:11px;color:#87643d;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+#gpu-state{overflow-wrap:anywhere;white-space:normal;min-width:0;line-height:1.3}
+#status-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"game game" "gpu retry" "diag dots";align-items:center;gap:3px 8px;min-height:0;margin:4px 0;width:100%;font-size:.82rem}
+#status-text{grid-area:game;min-width:0;line-height:1.25}
+#gpu-state{grid-area:gpu;text-align:left;font-size:10px;padding:3px 6px;border-radius:8px;white-space:normal}
+#btn-gpu-retry{grid-area:retry;font-size:11px;padding:5px 8px}
+#gpu-check-link{grid-area:diag;justify-self:start;font-size:10px}
+#thinking-ui{grid-area:dots;justify-self:end;min-height:8px}
+#drag-ghost{position:fixed;z-index:99999;pointer-events:none;transform:translate(-50%,-50%);opacity:.9;filter:drop-shadow(0 8px 12px rgba(0,0,0,.22))}
+#board,.piece,.hand-container{touch-action:none}
+button,a{-webkit-tap-highlight-color:transparent}
+@media(min-width:500px){#status-bar{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"game gpu retry diag";gap:8px}#status-text{white-space:nowrap}#gpu-state{max-width:220px}}
