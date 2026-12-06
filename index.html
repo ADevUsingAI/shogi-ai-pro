@@ -16,7 +16,7 @@
   <link rel="mask-icon" href="./assets/icon-maskable.svg?v=8" color="#f4a43b">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=8">
   <title>こどもしょうぎ AI</title>
-  <style id="runtime-style"></style>
+  <link rel="stylesheet" href="./style.css">
   <style>
     #btn-gpu-retry{border:1px solid rgba(129,91,44,.24);background:rgba(255,255,255,.76);color:#684b2b;border-radius:999px;padding:6px 11px;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap}
     #btn-gpu-retry[hidden]{display:none!important}
@@ -112,27 +112,6 @@
     <canvas id="confetti-canvas"></canvas>
   </div>
 
-  <script>
-    (async function loadOriginalDesign() {
-      try {
-        const response = await fetch("./style.gz.b64", { cache: "no-cache" });
-        if (!response.ok) throw new Error("デザインファイルの読み込みに失敗しました (HTTP " + response.status + ")");
-        if (!("DecompressionStream" in window)) throw new Error("このブラウザーはCSS圧縮展開に対応していません");
-        const encoded = (await response.text()).trim();
-        const binary = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
-        const stream = new Blob([binary]).stream().pipeThrough(new DecompressionStream("gzip"));
-        document.getElementById("runtime-style").textContent = await new Response(stream).text();
-      } catch (error) {
-        const status = document.getElementById("status-text");
-        if (status) status.textContent = "デザインの読み込みに失敗";
-        const toast = document.getElementById("toast-message");
-        if (toast) {
-          toast.textContent = error.message || String(error);
-          toast.classList.add("show");
-        }
-      }
-    })();
-  </script>
   <script type="module" src="./src/app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
