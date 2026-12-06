@@ -1,12 +1,995 @@
-const $=s=>document.querySelector(s),H=0,A=1,R=4,C=3,T={P:'chick',N:'hen',E:'elephant',G:'giraffe',L:'lion'},EM={chick:'🐣',hen:'🐔',elephant:'🐘',giraffe:'🦒',lion:'🦁'},V={chick:100,hen:450,elephant:300,giraffe:300,lion:10000},D={chick:[[-1,0]],elephant:[[-1,-1],[-1,1],[1,-1],[1,1]],giraffe:[[-1,0],[1,0],[0,-1],[0,1]],hen:[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1]],lion:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]};
-class Game{constructor(){this.b=Array.from({length:4},()=>Array(3).fill(null));this.h=[[],[]];this.turn=H;this.win=null;this.b[0]=[{t:'giraffe',o:A},{t:'lion',o:A},{t:'elephant',o:A}];this.b[1][1]={t:'chick',o:A};this.b[2][1]={t:'chick',o:H};this.b[3]=[{t:'elephant',o:H},{t:'lion',o:H},{t:'giraffe',o:H}]}clone(){let g=Object.create(Game.prototype);g.b=this.b.map(r=>r.map(p=>p&&({...p})));g.h=this.h.map(x=>x.slice());g.turn=this.turn;g.win=this.win;return g}attacked(r,c,side){for(let y=0;y<4;y++)for(let x=0;x<3;x++){let p=this.b[y][x];if(p?.o!==side)continue;for(let [dy,dx]of D[p.t])if(y+(side===H?dy:-dy)===r&&x+(side===H?dx:-dx)===c)return true}return false}moves(side=this.turn){if(this.win!==null)return[];let m=[];for(let r=0;r<4;r++)for(let c=0;c<3;c++){let p=this.b[r][c];if(p?.o!==side)continue;for(let[dy,dx]of D[p.t]){let y=r+(side===H?dy:-dy),x=c+(side===H?dx:-dx),q=this.b[y]?.[x];if(y>=0&&y<4&&x>=0&&x<3&&q?.o!==side)m.push({f:[r,c],to:[y,x]})}}this.h[side].forEach((t,i)=>{for(let r=0;r<4;r++)for(let c=0;c<3;c++){if(this.b[r][c])continue;if(t==='chick'&&((side===H&&r===0)||(side===A&&r===3)||this.b.some(row=>row[c]?.o===side&&row[c]?.t==='chick')))continue;m.push({drop:i,t,to:[r,c]})}});return m}move(m){let s=this.turn,[r,c]=m.to;if(m.drop!==undefined){this.b[r][c]={t:this.h[s].splice(m.drop,1)[0],o:s}}else{let[y,x]=m.f,p=this.b[y][x],q=this.b[r][c];if(q){if(q.t==='lion')this.win=s;this.h[s].push(q.t==='hen'?'chick':q.t)}this.b[r][c]=p;this.b[y][x]=null;if(p.t==='chick'&&((s===H&&r===0)||(s===A&&r===3)))p.t='hen';if(p.t==='lion'&&((s===H&&r===0)||(s===A&&r===3))&&!this.attacked(r,c,1-s))this.win=s}this.turn=1-s;if(this.win===null&&!this.moves().length)this.win=s}}
-const IN=133,NN=22;let gpu=null,pipe=null,w1=null,b1=null,w2=null,gpuMsg='GPU初期化中';
-const shader=`struct P{n:u32,a:u32,b:u32,c:u32};@group(0)@binding(0)var<storage,read>x:array<f32>;@group(0)@binding(1)var<storage,read>w:array<f32>;@group(0)@binding(2)var<storage,read>bias:array<f32>;@group(0)@binding(3)var<storage,read>out:array<f32>;@group(0)@binding(4)var<uniform>p:P;@compute @workgroup_size(32)fn main(@builtin(global_invocation_id)id:vec3<u32>){let n=id.x;if(n>=p.n){return;}let base=n*133u;var h:array<f32,22>;for(var j=0u;j<22u;j++){var z=bias[j];for(var i=0u;i<133u;i++){z+=w[j*133u+i]*x[base+i];}h[j]=max(z,0.0);}var v=0.0;for(var j=0u;j<22u;j++){v+=h[j]*w[2926u+j];}out[n]=v;}`;
-function weights(){let w=new Float32Array(NN*IN+NN),b=new Float32Array(NN);let vals=[100,450,300,300,10000];for(let t=0;t<5;t++)for(let s=0;s<2;s++){let j=t*2+s;for(let q=0;q<12;q++)w[j*IN+q*10+t*2+s]=1;w[NN*IN+j]=0;w[NN*IN+j]=(s? -1:1)*vals[t]}for(let s=0;s<2;s++)for(let t=0;t<5;t++){let j=10+s*5+t;w[j*IN+120+s*5+t]=1;w[NN*IN+j]=(s?-1:1)*vals[t]*.9}w[20*IN+131]=1;w[NN*IN+20]=180;w[21*IN+132]=1;w[NN*IN+21]=-180;return{w,b}}
-async function initGPU(){if(!isSecureContext||!navigator.gpu)throw Error('WebGPUが使えません。HTTPSとWebGPU対応ブラウザーが必要です。');let ad=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!ad)throw Error('GPUアダプターを取得できません');gpu=await ad.requestDevice();let mod=gpu.createShaderModule({code:shader}),info=await mod.getCompilationInfo();let err=info.messages.filter(x=>x.type==='error');if(err.length)throw Error(err.map(x=>x.message).join('\n'));pipe=await gpu.createComputePipelineAsync({layout:'auto',compute:{module:mod,entryPoint:'main'}});let z=weights();const buf=a=>{let b=gpu.createBuffer({size:Math.max(4,a.byteLength),usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});gpu.queue.writeBuffer(b,0,a);return b};w1=buf(z.w);b1=buf(z.b);gpuMsg='WebGPU GPU接続済み';gpu.lost.then(()=>{gpu=null;pipe=null;gpuMsg='GPU切断'});}
-function feat(g,side){let x=new Float32Array(IN),k=0;for(let r=0;r<4;r++)for(let c=0;c<3;c++){let p=g.b[r][c];if(p){let t=['chick','hen','elephant','giraffe','lion'].indexOf(p.t),s=p.o===side?0:1;x[k+t*2+s]=1}k+=10}for(let s=0;s<2;s++)for(let t=0;t<5;t++)x[120+s*5+t]=g.h[s===0?side:1-side].filter(v=>v===['chick','hen','elephant','giraffe','lion'][t]).length/3;let l=(o)=>{for(let r=0;r<4;r++)for(let c=0;c<3;c++)if(g.b[r][c]?.t==='lion'&&g.b[r][c].o===o)return r;return null};let a=l(side),b=l(1-side);x[131]=a===null?0:(side===H?3-a:a)/3;x[132]=b===null?0:(side===H?b:3-b)/3;return x}
-async function evaluate(gs,side){if(!gpu||!pipe)throw Error('GPU推論が停止しています');let x=new Float32Array(gs.length*IN);gs.forEach((g,i)=>x.set(feat(g,side),i*IN));const buf=(a,u)=>{let b=gpu.createBuffer({size:Math.max(4,a.byteLength),usage:u|GPUBufferUsage.COPY_DST});gpu.queue.writeBuffer(b,0,a);return b},xb=buf(x,GPUBufferUsage.STORAGE),ob=gpu.createBuffer({size:gs.length*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC}),rb=gpu.createBuffer({size:gs.length*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ}),pb=buf(new Uint32Array([gs.length,0,0,0]),GPUBufferUsage.UNIFORM),bg=gpu.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:xb}},{binding:1,resource:{buffer:w1}},{binding:2,resource:{buffer:b1}},{binding:3,resource:{buffer:ob}},{binding:4,resource:{buffer:pb}}]}),en=gpu.createCommandEncoder(),ps=en.beginComputePass();ps.setPipeline(pipe);ps.setBindGroup(0,bg);ps.dispatchWorkgroups(Math.ceil(gs.length/32));ps.end();en.copyBufferToBuffer(ob,0,rb,0,gs.length*4);gpu.queue.submit([en.finish()]);await rb.mapAsync(GPUMapMode.READ);let out=Array.from(new Float32Array(rb.getMappedRange().slice(0)));rb.unmap();[xb,ob,rb,pb].forEach(b=>b.destroy());return out}
-async function best(g,side,level,precision){let ms=g.moves(side);if(!ms.length)return null;let leaves=[],groups=[];for(let m of ms){let n=g.clone();n.move(m);if(n.win===side){groups.push({m,v:1e6});continue}if(level<5){leaves.push(n);groups.push({m,i:leaves.length-1,one:true});continue}let replies=n.moves();if(precision<30)replies=replies.slice(0,Math.max(1,1+Math.floor(precision/5)));if(!replies.length){groups.push({m,v:-1e6});continue}let ids=[];for(let q of replies){let z=n.clone();z.move(q);ids.push(leaves.length);leaves.push(z)}groups.push({m,ids})}let scores=leaves.length?await evaluate(leaves,side):[],pick=null,top=-Infinity;for(let a of groups){let v=a.v;if(v===undefined)v=a.one?(leaves[a.i].win===side?1e6:leaves[a.i].win===1-side?-1e6:scores[a.i]):Math.min(...a.ids.map(i=>leaves[i].win===side?1e6:leaves[i].win===1-side?-1e6:scores[i]));if(v>top){top=v;pick=a.m}}return pick}
-const UI={g:new Game(),cfg:{level:5,think:2,inference:30,manual:false,help:false,bg:'default',url:''},sel:null,hand:null,owner:H,legal:[],hist:[],drag:null,token:0,init(){try{this.cfg={...this.cfg,...JSON.parse(localStorage.getItem('komaCfg')||'{}')}}catch{}this.settings();this.bind();this.size();this.draw();initGPU().then(()=>this.status()).catch(e=>{gpuMsg='GPU AI利用不可';this.toast(e.message+' 2人対局は利用できます。');this.status()});addEventListener('resize',()=>this.size());if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))},settings(){for(let k of ['level','think','inference']){$('#inp-'+k).value=this.cfg[k];$('#val-'+k).textContent=this.cfg[k]}$('#chk-manual').checked=this.cfg.manual;$('#chk-aihelp').checked=this.cfg.help;$('#chk-aihelp').disabled=this.cfg.manual;$('#sel-bg-type').value=this.cfg.bg;$('#inp-bg-url').value=this.cfg.url;$('#inp-bg-url').style.display=this.cfg.bg==='custom'?'block':'none';$('#btn-ai-help').style.display=this.cfg.help&&!this.cfg.manual?'flex':'none';this.background()},bind(){['level','think','inference'].forEach(k=>$('#inp-'+k).addEventListener('input',e=>{this.cfg[k]=+e.target.value;$('#val-'+k).textContent=e.target.value}));$('#btn-open-settings').onclick=()=>$('#settings-modal').style.display='flex';$('#btn-close-settings').onclick=()=>$('#settings-modal').style.display='none';$('#btn-save-settings').onclick=()=>{localStorage.setItem('komaCfg',JSON.stringify(this.cfg));$('#settings-modal').style.display='none';this.status()};$('#btn-restart').onclick=()=>{localStorage.setItem('komaCfg',JSON.stringify(this.cfg));$('#settings-modal').style.display='none';this.reset()};$('#btn-play-again').onclick=()=>this.reset();$('#chk-manual').onchange=e=>{this.cfg.manual=e.target.checked;$('#chk-aihelp').disabled=this.cfg.manual;if(this.cfg.manual){this.cfg.help=false;$('#chk-aihelp').checked=false}this.status()};$('#chk-aihelp').onchange=e=>{this.cfg.help=e.target.checked;$('#btn-ai-help').style.display=this.cfg.help?'flex':'none'};$('#sel-bg-type').onchange=e=>{this.cfg.bg=e.target.value;$('#inp-bg-url').style.display=this.cfg.bg==='custom'?'block':'none';this.background()};$('#inp-bg-url').oninput=e=>{this.cfg.url=e.target.value;this.background()};$('#btn-ai-help').onclick=()=>this.help();['board','player-hand','enemy-hand'].forEach(id=>$('#'+id).addEventListener('pointerdown',e=>this.down(e)));document.addEventListener('pointermove',e=>this.move(e),{passive:false});document.addEventListener('pointerup',e=>this.up(e));document.addEventListener('pointercancel',e=>this.up(e));$('#settings-modal').onclick=e=>{if(e.target.id==='settings-modal')e.currentTarget.style.display='none'}},background(){let ids={fuji:'photo-1490806843957-31f4c9a91c65',sakura:'photo-1522383225653-ed111181a951',kyoto:'photo-1493976040374-85c8e12f0c0e',himeji:'photo-1555461159-fb92eb29b319',shrine:'photo-1516483638261-f40af5ff2411',bamboo:'photo-1576485290814-1c72aa4bbb8e',autumn:'photo-1507005470077-22f360e22709',garden:'photo-1493780474015-ba834fd0ce2f',tatami:'photo-1615112111108-72b2dc0125c5'},u=this.cfg.bg==='custom'&&/^https:\/\//.test(this.cfg.url)?this.cfg.url:ids[this.cfg.bg]?'https://images.unsplash.com/'+ids[this.cfg.bg]+'?auto=format&fit=crop&w=900&q=80':this.cfg.bg==='ukiyoe'?'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Great_Wave_off_Kanagawa2.jpg/800px-Great_Wave_off_Kanagawa2.jpg':'';$('#board').style.backgroundImage=u?'url("'+u+'")':'none'},size(){let v=visualViewport?.height||innerHeight,w=innerWidth,p=Math.max(35,Math.min((v-140)/7.2,(Math.min(w,600)-20)/3.45,85));document.documentElement.style.setProperty('--piece-size',Math.floor(p)+'px')},reset(){this.token++;this.g=new Game;this.sel=this.hand=null;this.legal=[];this.hist=[];$('#result-overlay').style.display='none';this.draw()},draw(){this.board();this.hands();this.status()},piece(p){let e=document.createElement('div');e.className='piece'+(p.o===A?' enemy':'');e.textContent=EM[p.t];e.dataset.owner=p.o;for(let[d,c]of D[p.t]){let q=document.createElement('i');q.className='move-dot '+({'-1,0':'md-n','1,0':'md-s','0,1':'md-e','0,-1':'md-w','-1,1':'md-ne','-1,-1':'md-nw','1,1':'md-se','1,-1':'md-sw'}[d+','+c]);e.append(q)}return e},board(){let e=$('#board');e.innerHTML='';for(let r=0;r<4;r++)for(let c=0;c<3;c++){let cell=document.createElement('div');cell.className='cell';cell.dataset.r=r;cell.dataset.c=c;let p=this.g.b[r][c];if(p){let pe=this.piece(p);if(this.sel?.[0]===r&&this.sel?.[1]===c)pe.classList.add('chosen');cell.append(pe)}if(this.legal.some(m=>m.to[0]===r&&m.to[1]===c)){let h=document.createElement('span');h.className=this.g.b[r][c]?'highlight-capture':'highlight-move';h.textContent=this.g.b[r][c]?'×':'•';cell.append(h)}e.append(cell)}},hands(){for(let[id,s]of [['player-hand',H],['enemy-hand',A]]){let e=$('#'+id);e.innerHTML='';this.g.h[s].forEach((t,i)=>{let p=this.piece({t,o:s});p.dataset.index=i;if(this.hand===i&&this.owner===s)p.classList.add('chosen');e.append(p)})}},select(r,c){let p=this.g.b[r][c];if(p?.o!==this.g.turn)return;this.sel=[r,c];this.hand=null;this.legal=this.g.moves().filter(m=>m.f?.[0]===r&&m.f?.[1]===c);this.draw()},selectHand(i,s){if(s!==this.g.turn||(!this.cfg.manual&&s!==H))return;this.sel=null;this.hand=i;this.owner=s;this.legal=this.g.moves().filter(m=>m.drop===i);this.draw()},down(e){let p=e.target.closest('.piece');if(!p)return;let s=+p.dataset.owner;if(s!==this.g.turn||(!this.cfg.manual&&s===A))return;let cell=p.closest('.cell'),from=cell?[+cell.dataset.r,+cell.dataset.c]:+p.dataset.index,ghost=p.cloneNode(true),rect=p.getBoundingClientRect();ghost.id='drag-ghost';ghost.style.width=rect.width+'px';ghost.style.height=rect.height+'px';document.body.append(ghost);this.drag={from,s,drop:!cell,ghost};cell?this.select(from[0],from[1]):this.selectHand(from,s);this.move(e);e.preventDefault()},move(e){if(this.drag){e.preventDefault();this.drag.ghost.style.left=e.clientX+'px';this.drag.ghost.style.top=e.clientY+'px'}},up(e){if(!this.drag)return;let d=this.drag;d.ghost.remove();this.drag=null;let cell=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');if(!cell)return;let r=+cell.dataset.r,c=+cell.dataset.c,m=this.legal.find(x=>x.to[0]===r&&x.to[1]===c&&(d.drop?x.drop===d.from:x.f?.[0]===d.from[0]&&x.f?.[1]===d.from[1]));if(m)this.play(m)},play(m){this.hist.push(this.g.clone());this.g.move(m);this.sel=this.hand=null;this.legal=[];this.draw();if(this.g.win!==null){this.finish();return}if(!this.cfg.manual&&this.g.turn===A)this.aiTurn()},async aiTurn(){let id=this.token;if(!gpu){this.toast('GPU AIを使えません。設定から2人対局に切り替えてください。');return}await new Promise(r=>setTimeout(r,this.cfg.think*160));if(id!==this.token)return;try{let m=await best(this.g,A,this.cfg.level,this.cfg.inference);if(id===this.token&&m)this.play(m)}catch(e){this.toast('GPU推論エラー：'+e.message)}},async help(){if(!gpu){this.toast('GPU AIが利用できません');return}try{let m=await best(this.g,this.g.turn,this.cfg.level,this.cfg.inference);if(m)this.toast('💡 '+(m.drop?EM[m.t]+'を持ち駒から置こう':EM[this.g.b[m.f[0]][m.f[1]].t]+'を動かそう'))}catch(e){this.toast(e.message)}},finish(){let win=this.g.win===H;$('#result-title').textContent=win?'🎉 勝利！':'🎉 対局終了';$('#result-desc').textContent=this.cfg.manual?(win?'下側の勝ち！':'上側の勝ち！'):(win?'ライオンをつかまえたよ！':'AIの勝ちです。もう一度挑戦しよう！');$('#result-overlay').style.display='flex'},status(){$('#status-text').textContent=this.g.win!==null?'対局終了':this.g.turn===H?'あなたの番です':this.cfg.manual?'相手の番です':'AIが考えています';$('#thinking-ui').classList.toggle('active',this.g.turn===A&&!this.cfg.manual&&this.g.win===null);$('#gpu-state').textContent=gpuMsg;$('#gpu-state').classList.toggle('gpu-ready',!!gpu);$('#btn-ai-help').style.display=this.cfg.help&&!this.cfg.manual?'flex':'none'},toast(t){let e=$('#toast-message');e.textContent=t;e.classList.add('show');clearTimeout(this.timer);this.timer=setTimeout(()=>e.classList.remove('show'),3500)}};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>UI.init(),{once:true});else UI.init();
+// こどもしょうぎ AI — readable source
+const $ = (selector) => document.querySelector(selector);
+const HUMAN = 0;
+const COMPUTER = 1;
+const ROWS = 4;
+const COLS = 3;
+const PIECES = ["chick", "hen", "elephant", "giraffe", "lion"];
+const EMOJI = { chick: "🐣", hen: "🐔", elephant: "🐘", giraffe: "🦒", lion: "🦁" };
+const VALUE = { chick: 100, hen: 450, elephant: 300, giraffe: 300, lion: 10000 };
+const DIRECTIONS = {
+  chick: [[-1, 0]],
+  elephant: [[-1, -1], [-1, 1], [1, -1], [1, 1]],
+  giraffe: [[-1, 0], [1, 0], [0, -1], [0, 1]],
+  hen: [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1]],
+  lion: [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
+};
 
+class Game {
+  constructor() {
+    this.board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    this.hands = [[], []];
+    this.turn = HUMAN;
+    this.winner = null;
+    this.board[0] = [{ type: "giraffe", owner: COMPUTER }, { type: "lion", owner: COMPUTER }, { type: "elephant", owner: COMPUTER }];
+    this.board[1][1] = { type: "chick", owner: COMPUTER };
+    this.board[2][1] = { type: "chick", owner: HUMAN };
+    this.board[3] = [{ type: "elephant", owner: HUMAN }, { type: "lion", owner: HUMAN }, { type: "giraffe", owner: HUMAN }];
+  }
+
+  clone() {
+    const copy = Object.create(Game.prototype);
+    copy.board = this.board.map(row => row.map(piece => piece && { ...piece }));
+    copy.hands = this.hands.map(hand => hand.slice());
+    copy.turn = this.turn;
+    copy.winner = this.winner;
+    return copy;
+  }
+
+  isAttacked(row, col, bySide) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const piece = this.board[y][x];
+        if (!piece || piece.owner !== bySide) continue;
+        for (const [dy, dx] of DIRECTIONS[piece.type]) {
+          const targetY = y + (bySide === HUMAN ? dy : -dy);
+          const targetX = x + (bySide === HUMAN ? dx : -dx);
+          if (targetY === row && targetX === col) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  legalMoves(side = this.turn) {
+    if (this.winner !== null) return [];
+    const moves = [];
+
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        const piece = this.board[row][col];
+        if (!piece || piece.owner !== side) continue;
+        for (const [dy, dx] of DIRECTIONS[piece.type]) {
+          const nextRow = row + (side === HUMAN ? dy : -dy);
+          const nextCol = col + (side === HUMAN ? dx : -dx);
+          if (nextRow < 0 || nextRow >= ROWS || nextCol < 0 || nextCol >= COLS) continue;
+          const target = this.board[nextRow][nextCol];
+          if (!target || target.owner !== side) {
+            moves.push({ from: [row, col], to: [nextRow, nextCol] });
+          }
+        }
+      }
+    }
+
+    this.hands[side].forEach((type, handIndex) => {
+      for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+          if (this.board[row][col]) continue;
+          if (type === "chick") {
+            const lastRank = side === HUMAN ? 0 : ROWS - 1;
+            const sameFileChick = this.board.some(line => line[col]?.owner === side && line[col]?.type === "chick");
+            if (row === lastRank || sameFileChick) continue;
+          }
+          moves.push({ drop: handIndex, type, to: [row, col] });
+        }
+      }
+    });
+
+    return moves;
+  }
+
+  move(move) {
+    if (this.winner !== null) throw new Error("対局は終了しています。");
+    const side = this.turn;
+    const [toRow, toCol] = move.to;
+
+    if (move.drop !== undefined) {
+      const hand = this.hands[side];
+      if (!Number.isInteger(move.drop) || move.drop < 0 || move.drop >= hand.length) {
+        throw new Error("持ち駒の指定が正しくありません。");
+      }
+      const type = hand.splice(move.drop, 1)[0];
+      this.board[toRow][toCol] = { type, owner: side };
+    } else {
+      const [fromRow, fromCol] = move.from;
+      const piece = this.board[fromRow][fromCol];
+      if (!piece || piece.owner !== side) throw new Error("移動元の駒がありません。");
+      const captured = this.board[toRow][toCol];
+
+      if (captured) {
+        if (captured.type === "lion") this.winner = side;
+        this.hands[side].push(captured.type === "hen" ? "chick" : captured.type);
+      }
+
+      this.board[toRow][toCol] = piece;
+      this.board[fromRow][fromCol] = null;
+
+      const promotionRank = side === HUMAN ? 0 : ROWS - 1;
+      if (piece.type === "chick" && toRow === promotionRank) piece.type = "hen";
+
+      const lionGoal = side === HUMAN ? 0 : ROWS - 1;
+      if (piece.type === "lion" && toRow === lionGoal && !this.isAttacked(toRow, toCol, 1 - side)) {
+        this.winner = side;
+      }
+    }
+
+    this.turn = 1 - side;
+    if (this.winner === null && this.legalMoves(this.turn).length === 0) {
+      this.winner = side;
+    }
+  }
+}
+
+// The output storage buffer is read_write. A read-only output buffer was the
+// shader validation error that prevented the previous GPU engine from starting.
+const WGSL = [
+  "struct Params { count: u32, pad0: u32, pad1: u32, pad2: u32 };",
+  "@group(0) @binding(0) var<storage, read> inputValues: array<f32>;",
+  "@group(0) @binding(1) var<storage, read> inputWeights: array<f32>;",
+  "@group(0) @binding(2) var<storage, read> hiddenBias: array<f32>;",
+  "@group(0) @binding(3) var<storage, read> outputWeights: array<f32>;",
+  "@group(0) @binding(4) var<storage, read_write> results: array<f32>;",
+  "@group(0) @binding(5) var<uniform> params: Params;",
+  "@compute @workgroup_size(32)",
+  "fn main(@builtin(global_invocation_id) gid: vec3<u32>) {",
+  "  let n = gid.x;",
+  "  if (n >= params.count) { return; }",
+  "  let base = n * 133u;",
+  "  var hidden: array<f32, 22>;",
+  "  for (var j = 0u; j < 22u; j = j + 1u) {",
+  "    var value = hiddenBias[j];",
+  "    for (var i = 0u; i < 133u; i = i + 1u) {",
+  "      value = value + inputWeights[j * 133u + i] * inputValues[base + i];",
+  "    }",
+  "    hidden[j] = max(value, 0.0);",
+  "  }",
+  "  var score = 0.0;",
+  "  for (var j = 0u; j < 22u; j = j + 1u) {",
+  "    score = score + hidden[j] * outputWeights[j];",
+  "  }",
+  "  results[n] = score;",
+  "}"
+].join("\n");
+
+function createNetworkWeights() {
+  const inputWeights = new Float32Array(22 * 133);
+  const hiddenBias = new Float32Array(22);
+  const outputWeights = new Float32Array(22);
+
+  // 10 board-material channels: five piece types × self/opponent.
+  for (let typeIndex = 0; typeIndex < PIECES.length; typeIndex++) {
+    for (let relativeOwner = 0; relativeOwner < 2; relativeOwner++) {
+      const neuron = typeIndex * 2 + relativeOwner;
+      for (let square = 0; square < 12; square++) {
+        inputWeights[neuron * 133 + square * 10 + typeIndex * 2 + relativeOwner] = 1;
+      }
+      outputWeights[neuron] = (relativeOwner === 0 ? 1 : -1) * VALUE[PIECES[typeIndex]];
+    }
+  }
+
+  // 10 hand-material channels.
+  for (let relativeOwner = 0; relativeOwner < 2; relativeOwner++) {
+    for (let typeIndex = 0; typeIndex < PIECES.length; typeIndex++) {
+      const neuron = 10 + relativeOwner * 5 + typeIndex;
+      inputWeights[neuron * 133 + 120 + relativeOwner * 5 + typeIndex] = 1;
+      outputWeights[neuron] = (relativeOwner === 0 ? 1 : -1) * VALUE[PIECES[typeIndex]] * 0.9;
+    }
+  }
+
+  // Lion progress toward the try square.
+  inputWeights[20 * 133 + 131] = 1;
+  outputWeights[20] = 180;
+  inputWeights[21 * 133 + 132] = 1;
+  outputWeights[21] = -180;
+
+  return { inputWeights, hiddenBias, outputWeights };
+}
+
+function encodePosition(game, perspective) {
+  const values = new Float32Array(133);
+  let squareIndex = 0;
+
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const piece = game.board[row][col];
+      if (piece) {
+        const typeIndex = PIECES.indexOf(piece.type);
+        const relativeOwner = piece.owner === perspective ? 0 : 1;
+        values[squareIndex * 10 + typeIndex * 2 + relativeOwner] = 1;
+      }
+      squareIndex++;
+    }
+  }
+
+  for (let relativeOwner = 0; relativeOwner < 2; relativeOwner++) {
+    const owner = relativeOwner === 0 ? perspective : 1 - perspective;
+    for (let typeIndex = 0; typeIndex < PIECES.length; typeIndex++) {
+      const count = game.hands[owner].filter(type => type === PIECES[typeIndex]).length;
+      values[120 + relativeOwner * 5 + typeIndex] = count / 3;
+    }
+  }
+
+  const findLion = owner => {
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        const piece = game.board[row][col];
+        if (piece?.type === "lion" && piece.owner === owner) return row;
+      }
+    }
+    return null;
+  };
+
+  const ownLionRow = findLion(perspective);
+  const enemyLionRow = findLion(1 - perspective);
+  values[131] = ownLionRow === null ? 0 : (perspective === HUMAN ? ROWS - 1 - ownLionRow : ownLionRow) / (ROWS - 1);
+  values[132] = enemyLionRow === null ? 0 : (perspective === HUMAN ? enemyLionRow : ROWS - 1 - enemyLionRow) / (ROWS - 1);
+  return values;
+}
+
+const GPUAI = {
+  device: null,
+  pipeline: null,
+  weightBuffers: null,
+  initPromise: null,
+  message: "WebGPUを確認しています",
+  lastError: "",
+  get ready() {
+    return !!this.device && !!this.pipeline && !!this.weightBuffers;
+  },
+
+  async init() {
+    if (this.ready) return true;
+    if (this.initPromise) return this.initPromise;
+
+    this.initPromise = (async () => {
+      this.message = "WebGPU GPUアダプターを確認中";
+      if (!globalThis.isSecureContext) {
+        throw new Error("安全なHTTPS接続ではありません。GitHub PagesのHTTPS URLで開いてください。");
+      }
+      if (!navigator.gpu || typeof navigator.gpu.requestAdapter !== "function") {
+        throw new Error("この実行環境ではnavigator.gpuがありません。Safariの通常ページでGPU診断を実行してください。");
+      }
+      if (!globalThis.GPUBufferUsage || !globalThis.GPUMapMode) {
+        throw new Error("WebGPUのGPUBufferUsage / GPUMapModeが利用できません。");
+      }
+
+      let adapter = null;
+      const adapterErrors = [];
+      const attempts = [{ powerPreference: "low-power" }, undefined];
+      for (const options of attempts) {
+        try {
+          adapter = options ? await navigator.gpu.requestAdapter(options) : await navigator.gpu.requestAdapter();
+          if (adapter) break;
+          adapterErrors.push(options ? "low-power: null" : "default: null");
+        } catch (error) {
+          adapterErrors.push((options ? "low-power: " : "default: ") + (error?.message || String(error)));
+        }
+      }
+      if (!adapter) {
+        throw new Error("GPUアダプターを取得できませんでした。" + (adapterErrors.length ? " (" + adapterErrors.join(" / ") + ")" : ""));
+      }
+
+      this.message = "GPUデバイスとシェーダーを準備中";
+      const device = await adapter.requestDevice();
+      this.device = device;
+      device.addEventListener("uncapturederror", event => {
+        this.lastError = event.error?.message || "GPUの未処理エラー";
+        this.message = "GPUエラー: " + this.lastError;
+        if (typeof UI !== "undefined") UI.status();
+      });
+
+      device.lost.then(info => {
+        if (this.device !== device) return;
+        this.device = null;
+        this.pipeline = null;
+        this.weightBuffers = null;
+        this.message = "GPUデバイスが切断されました" + (info?.message ? ": " + info.message : "");
+        if (typeof UI !== "undefined") UI.status();
+      }).catch(() => {});
+
+      const shaderModule = device.createShaderModule({ code: WGSL });
+      if (typeof shaderModule.getCompilationInfo === "function") {
+        const compilation = await shaderModule.getCompilationInfo();
+        const errors = compilation.messages.filter(message => message.type === "error");
+        if (errors.length) {
+          throw new Error("WGSLシェーダー検証エラー: " + errors.map(error => error.message).join(" / "));
+        }
+      }
+
+      const pipelineDescription = {
+        layout: "auto",
+        compute: { module: shaderModule, entryPoint: "main" }
+      };
+
+      device.pushErrorScope("validation");
+      try {
+        this.pipeline = typeof device.createComputePipelineAsync === "function"
+          ? await device.createComputePipelineAsync(pipelineDescription)
+          : device.createComputePipeline(pipelineDescription);
+      } catch (error) {
+        const validationError = await device.popErrorScope().catch(() => null);
+        throw new Error("GPUパイプライン作成失敗: " + (validationError?.message || error?.message || String(error)));
+      }
+      const validationError = await device.popErrorScope();
+      if (validationError) {
+        throw new Error("GPUパイプライン検証エラー: " + validationError.message);
+      }
+
+      const network = createNetworkWeights();
+      const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
+      const makeBuffer = data => {
+        const buffer = device.createBuffer({
+          size: Math.max(4, Math.ceil(data.byteLength / 4) * 4),
+          usage
+        });
+        device.queue.writeBuffer(buffer, 0, data);
+        return buffer;
+      };
+      this.weightBuffers = {
+        input: makeBuffer(network.inputWeights),
+        bias: makeBuffer(network.hiddenBias),
+        output: makeBuffer(network.outputWeights)
+      };
+
+      this.message = "GPU計算の自己テスト中";
+      const check = await this.evaluate([new Game()], HUMAN);
+      if (check.length !== 1 || !Number.isFinite(check[0])) {
+        throw new Error("GPU計算の自己テストに失敗しました。");
+      }
+      this.message = "WebGPU接続・計算テスト成功";
+      return true;
+    })();
+
+    try {
+      return await this.initPromise;
+    } catch (error) {
+      this.lastError = error?.message || String(error);
+      this.message = "WebGPU利用不可: " + this.lastError;
+      this.dispose();
+      throw error;
+    } finally {
+      this.initPromise = null;
+    }
+  },
+
+  dispose() {
+    const device = this.device;
+    this.device = null;
+    this.pipeline = null;
+    this.weightBuffers = null;
+    try { device?.destroy(); } catch {}
+  },
+
+  async evaluate(games, perspective) {
+    if (!this.ready) throw new Error("GPUが初期化されていません。再接続してください。");
+    if (!Array.isArray(games) || games.length === 0) return [];
+
+    const device = this.device;
+    const usage = GPUBufferUsage;
+    const mapMode = GPUMapMode;
+    const inputValues = new Float32Array(games.length * 133);
+    games.forEach((game, index) => inputValues.set(encodePosition(game, perspective), index * 133));
+
+    const byteLength = Math.max(4, games.length * 4);
+    const temporary = [];
+    let isMapped = false;
+
+    const createBuffer = (size, flags, data) => {
+      const buffer = device.createBuffer({ size: Math.max(4, Math.ceil(size / 4) * 4), usage: flags });
+      temporary.push(buffer);
+      if (data) device.queue.writeBuffer(buffer, 0, data);
+      return buffer;
+    };
+
+    try {
+      const inputBuffer = createBuffer(inputValues.byteLength, usage.STORAGE | usage.COPY_DST, inputValues);
+      const outputBuffer = createBuffer(byteLength, usage.STORAGE | usage.COPY_SRC);
+      const readBuffer = createBuffer(byteLength, usage.MAP_READ | usage.COPY_DST);
+      const paramsBuffer = createBuffer(16, usage.UNIFORM | usage.COPY_DST, new Uint32Array([games.length, 0, 0, 0]));
+
+      const bindGroup = device.createBindGroup({
+        layout: this.pipeline.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: inputBuffer } },
+          { binding: 1, resource: { buffer: this.weightBuffers.input } },
+          { binding: 2, resource: { buffer: this.weightBuffers.bias } },
+          { binding: 3, resource: { buffer: this.weightBuffers.output } },
+          { binding: 4, resource: { buffer: outputBuffer } },
+          { binding: 5, resource: { buffer: paramsBuffer } }
+        ]
+      });
+
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginComputePass();
+      pass.setPipeline(this.pipeline);
+      pass.setBindGroup(0, bindGroup);
+      pass.dispatchWorkgroups(Math.ceil(games.length / 32));
+      pass.end();
+      encoder.copyBufferToBuffer(outputBuffer, 0, readBuffer, 0, byteLength);
+      device.queue.submit([encoder.finish()]);
+
+      await readBuffer.mapAsync(mapMode.READ);
+      isMapped = true;
+      const scores = Array.from(new Float32Array(readBuffer.getMappedRange().slice(0)));
+      readBuffer.unmap();
+      isMapped = false;
+      return scores;
+    } finally {
+      if (isMapped) {
+        try { temporary.find(buffer => buffer.mapState === "mapped")?.unmap(); } catch {}
+      }
+      temporary.forEach(buffer => {
+        try { buffer.destroy(); } catch {}
+      });
+    }
+  },
+
+  async bestMove(game, side, level, precision) {
+    if (!this.ready) throw new Error("WebGPUが利用できません。再接続してください。");
+    const legal = game.legalMoves(side);
+    if (!legal.length) return null;
+
+    const leafPositions = [];
+    const groups = [];
+
+    for (const move of legal) {
+      const next = game.clone();
+      next.move(move);
+
+      if (next.winner === side) {
+        groups.push({ move, fixedScore: 1000000 });
+        continue;
+      }
+      if (next.winner === 1 - side) {
+        groups.push({ move, fixedScore: -1000000 });
+        continue;
+      }
+
+      if (level < 5) {
+        const index = leafPositions.length;
+        leafPositions.push(next);
+        groups.push({ move, leafIndex: index });
+        continue;
+      }
+
+      const replies = next.legalMoves();
+      if (!replies.length) {
+        groups.push({ move, fixedScore: 1000000 });
+        continue;
+      }
+
+      const width = Math.max(1, Math.min(replies.length, Math.round(precision)));
+      const replyIndexes = [];
+      for (const reply of replies.slice(0, width)) {
+        const afterReply = next.clone();
+        afterReply.move(reply);
+        replyIndexes.push(leafPositions.length);
+        leafPositions.push(afterReply);
+      }
+      groups.push({ move, replyIndexes });
+    }
+
+    const scores = leafPositions.length ? await this.evaluate(leafPositions, side) : [];
+    let chosen = null;
+    let bestScore = -Infinity;
+
+    for (const group of groups) {
+      let score = group.fixedScore;
+      if (score === undefined && group.leafIndex !== undefined) {
+        const position = leafPositions[group.leafIndex];
+        score = position.winner === side ? 1000000 :
+          position.winner === 1 - side ? -1000000 : scores[group.leafIndex];
+      } else if (score === undefined) {
+        score = Math.min(...group.replyIndexes.map(index => {
+          const position = leafPositions[index];
+          if (position.winner === side) return 1000000;
+          if (position.winner === 1 - side) return -1000000;
+          return scores[index];
+        }));
+      }
+
+      if (score > bestScore || (score === bestScore && Math.random() < 0.12)) {
+        bestScore = score;
+        chosen = group.move;
+      }
+    }
+    return chosen;
+  }
+};
+
+const UI = {
+  game: new Game(),
+  config: { level: 5, think: 2, inference: 30, manual: false, help: false, bg: "default", url: "" },
+  selected: null,
+  selectedHand: null,
+  selectedOwner: HUMAN,
+  legalTargets: [],
+  drag: null,
+  turnToken: 0,
+  timer: null,
+  gpuBusy: false,
+
+  init() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("komaCfg") || "{}");
+      this.config = { ...this.config, ...saved };
+    } catch {}
+    this.bind();
+    this.applySettings();
+    this.updateBoardSize();
+    this.draw();
+    this.connectGPU();
+    window.addEventListener("resize", () => this.updateBoardSize());
+    window.visualViewport?.addEventListener("resize", () => this.updateBoardSize());
+  },
+
+  bind() {
+    ["level", "think", "inference"].forEach(key => {
+      $("#inp-" + key).addEventListener("input", event => {
+        this.config[key] = Number(event.target.value);
+        $("#val-" + key).textContent = event.target.value;
+      });
+    });
+
+    $("#btn-open-settings").addEventListener("click", () => { $("#settings-modal").style.display = "flex"; });
+    $("#btn-close-settings").addEventListener("click", () => { $("#settings-modal").style.display = "none"; });
+    $("#btn-save-settings").addEventListener("click", () => {
+      this.saveSettings();
+      $("#settings-modal").style.display = "none";
+      this.status();
+      if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
+    });
+    $("#btn-restart").addEventListener("click", () => {
+      this.saveSettings();
+      $("#settings-modal").style.display = "none";
+      this.reset();
+    });
+    $("#btn-play-again").addEventListener("click", () => this.reset());
+
+    $("#chk-manual").addEventListener("change", event => {
+      this.config.manual = event.target.checked;
+      this.turnToken++;
+      if (this.config.manual) {
+        this.config.help = false;
+        $("#chk-aihelp").checked = false;
+        $("#btn-ai-help").style.display = "none";
+      } else {
+        $("#btn-ai-help").style.display = this.config.help ? "flex" : "none";
+        if (this.game.turn === COMPUTER) this.aiTurn();
+      }
+      $("#chk-aihelp").disabled = this.config.manual;
+      this.status();
+    });
+    $("#chk-aihelp").addEventListener("change", event => {
+      this.config.help = event.target.checked;
+      $("#btn-ai-help").style.display = this.config.help && !this.config.manual ? "flex" : "none";
+    });
+
+    $("#sel-bg-type").addEventListener("change", event => {
+      this.config.bg = event.target.value;
+      $("#inp-bg-url").style.display = this.config.bg === "custom" ? "block" : "none";
+      this.applyBackground();
+    });
+    $("#inp-bg-url").addEventListener("input", event => {
+      this.config.url = event.target.value;
+      this.applyBackground();
+    });
+    $("#btn-ai-help").addEventListener("click", () => this.showHint());
+    $("#btn-gpu-retry").addEventListener("click", () => this.retryGPU());
+
+    ["board", "player-hand", "enemy-hand"].forEach(id => {
+      $("#" + id).addEventListener("pointerdown", event => this.pointerDown(event));
+    });
+    document.addEventListener("pointermove", event => this.pointerMove(event), { passive: false });
+    document.addEventListener("pointerup", event => this.pointerUp(event));
+    document.addEventListener("pointercancel", event => this.pointerUp(event));
+
+    $("#board").addEventListener("click", event => this.boardClick(event));
+    $("#player-hand").addEventListener("click", event => this.handClick(event, HUMAN));
+    $("#enemy-hand").addEventListener("click", event => this.handClick(event, COMPUTER));
+
+    $("#settings-modal").addEventListener("click", event => {
+      if (event.target.id === "settings-modal") event.currentTarget.style.display = "none";
+    });
+  },
+
+  saveSettings() {
+    try { localStorage.setItem("komaCfg", JSON.stringify(this.config)); } catch {}
+  },
+
+  applySettings() {
+    for (const key of ["level", "think", "inference"]) {
+      $("#inp-" + key).value = this.config[key];
+      $("#val-" + key).textContent = this.config[key];
+    }
+    $("#chk-manual").checked = this.config.manual;
+    $("#chk-aihelp").checked = this.config.help;
+    $("#chk-aihelp").disabled = this.config.manual;
+    $("#sel-bg-type").value = this.config.bg;
+    $("#inp-bg-url").value = this.config.url;
+    $("#inp-bg-url").style.display = this.config.bg === "custom" ? "block" : "none";
+    $("#btn-ai-help").style.display = this.config.help && !this.config.manual ? "flex" : "none";
+    this.applyBackground();
+  },
+
+  applyBackground() {
+    const images = {
+      fuji: "photo-1490806843957-31f4c9a91c65",
+      sakura: "photo-1522383225653-ed111181a951",
+      kyoto: "photo-1493976040374-85c8e12f0c0e",
+      himeji: "photo-1555461159-fb92eb29b319",
+      shrine: "photo-1516483638261-f40af5ff2411",
+      bamboo: "photo-1576485290814-1c72aa4bbb8e",
+      autumn: "photo-1507005470077-22f360e22709",
+      garden: "photo-1493780474015-ba834fd0ce2f",
+      tatami: "photo-1615112111108-72b2dc0125c5"
+    };
+    let url = "";
+    if (this.config.bg === "custom" && /^https:\/\//i.test(this.config.url)) {
+      url = this.config.url;
+    } else if (images[this.config.bg]) {
+      url = "https://images.unsplash.com/" + images[this.config.bg] + "?auto=format&fit=crop&w=900&q=80";
+    } else if (this.config.bg === "ukiyoe") {
+      url = "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Great_Wave_off_Kanagawa2.jpg/800px-Great_Wave_off_Kanagawa2.jpg";
+    }
+    $("#board").style.backgroundImage = url ? "url('" + url.replace(/'/g, "%27") + "')" : "none";
+  },
+
+  updateBoardSize() {
+    const height = window.visualViewport?.height || window.innerHeight;
+    const width = window.innerWidth;
+    const size = Math.max(35, Math.min((height - 140) / 7.2, (Math.min(width, 600) - 20) / 3.45, 85));
+    document.documentElement.style.setProperty("--piece-size", Math.floor(size) + "px");
+  },
+
+  async connectGPU() {
+    this.gpuBusy = true;
+    this.status();
+    try {
+      await GPUAI.init();
+      this.status();
+      if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
+    } catch (error) {
+      this.status();
+      this.toast("WebGPUを初期化できません: " + (error?.message || String(error)));
+    } finally {
+      this.gpuBusy = false;
+      this.status();
+    }
+  },
+
+  async retryGPU() {
+    const button = $("#btn-gpu-retry");
+    button.disabled = true;
+    button.textContent = "接続中…";
+    this.gpuBusy = true;
+    this.status();
+    try {
+      await GPUAI.init();
+      this.toast("GPU計算テストに成功しました。AIを利用できます。");
+      if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
+    } catch (error) {
+      this.toast("再接続できません: " + (error?.message || String(error)));
+    } finally {
+      this.gpuBusy = false;
+      button.disabled = false;
+      button.textContent = "GPU再接続";
+      this.status();
+    }
+  },
+
+  reset() {
+    this.turnToken++;
+    this.game = new Game();
+    this.selected = null;
+    this.selectedHand = null;
+    this.legalTargets = [];
+    this.drag?.ghost?.remove();
+    this.drag = null;
+    $("#result-overlay").style.display = "none";
+    this.draw();
+    if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
+  },
+
+  draw() {
+    this.drawBoard();
+    this.drawHands();
+    this.status();
+  },
+
+  createPieceElement(piece) {
+    const element = document.createElement("div");
+    element.className = "piece" + (piece.owner === COMPUTER ? " enemy" : "");
+    element.textContent = EMOJI[piece.type];
+    element.dataset.owner = String(piece.owner);
+    element.dataset.type = piece.type;
+    for (const [dy, dx] of DIRECTIONS[piece.type]) {
+      const dot = document.createElement("i");
+      dot.className = "move-dot " + ({
+        "-1,0": "md-n", "1,0": "md-s", "0,1": "md-e", "0,-1": "md-w",
+        "-1,1": "md-ne", "-1,-1": "md-nw", "1,1": "md-se", "1,-1": "md-sw"
+      }[dy + "," + dx]);
+      element.append(dot);
+    }
+    return element;
+  },
+
+  drawBoard() {
+    const board = $("#board");
+    board.replaceChildren();
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.row = String(row);
+        cell.dataset.col = String(col);
+
+        const piece = this.game.board[row][col];
+        if (piece) {
+          const element = this.createPieceElement(piece);
+          if (this.selected?.[0] === row && this.selected?.[1] === col) element.classList.add("chosen");
+          cell.append(element);
+        }
+        if (this.legalTargets.some(move => move.to[0] === row && move.to[1] === col)) {
+          const marker = document.createElement("span");
+          marker.className = piece ? "highlight-capture" : "highlight-move";
+          marker.textContent = piece ? "×" : "•";
+          cell.append(marker);
+        }
+        board.append(cell);
+      }
+    }
+  },
+
+  drawHands() {
+    for (const [id, side] of [["player-hand", HUMAN], ["enemy-hand", COMPUTER]]) {
+      const container = $("#" + id);
+      container.replaceChildren();
+      this.game.hands[side].forEach((type, index) => {
+        const element = this.createPieceElement({ type, owner: side });
+        element.dataset.index = String(index);
+        if (this.selectedHand === index && this.selectedOwner === side) element.classList.add("chosen");
+        container.append(element);
+      });
+    }
+  },
+
+  selectBoardPiece(row, col) {
+    const piece = this.game.board[row][col];
+    if (!piece || piece.owner !== this.game.turn || this.game.winner !== null) return;
+    if (!this.config.manual && piece.owner === COMPUTER) return;
+    this.selected = [row, col];
+    this.selectedHand = null;
+    this.legalTargets = this.game.legalMoves().filter(move => move.from?.[0] === row && move.from?.[1] === col);
+    this.draw();
+  },
+
+  selectHandPiece(index, side) {
+    if (side !== this.game.turn || this.game.winner !== null) return;
+    if (!this.config.manual && side !== HUMAN) return;
+    if (!Number.isInteger(index) || index < 0 || index >= this.game.hands[side].length) return;
+    this.selected = null;
+    this.selectedHand = index;
+    this.selectedOwner = side;
+    this.legalTargets = this.game.legalMoves().filter(move => move.drop === index);
+    this.draw();
+  },
+
+  clearSelection() {
+    this.selected = null;
+    this.selectedHand = null;
+    this.legalTargets = [];
+    this.draw();
+  },
+
+  boardClick(event) {
+    const cell = event.target.closest(".cell");
+    if (!cell || this.game.winner !== null || this.drag) return;
+    const row = Number(cell.dataset.row);
+    const col = Number(cell.dataset.col);
+    const move = this.legalTargets.find(candidate => candidate.to[0] === row && candidate.to[1] === col);
+    if (move) {
+      this.play(move);
+      return;
+    }
+    const piece = this.game.board[row][col];
+    if (piece?.owner === this.game.turn && (this.config.manual || this.game.turn === HUMAN)) {
+      this.selectBoardPiece(row, col);
+    } else if (this.selected || this.selectedHand !== null) {
+      this.clearSelection();
+    }
+  },
+
+  handClick(event, side) {
+    const piece = event.target.closest(".piece");
+    if (!piece || this.drag) return;
+    this.selectHandPiece(Number(piece.dataset.index), side);
+  },
+
+  pointerDown(event) {
+    const pieceElement = event.target.closest(".piece");
+    if (!pieceElement || this.drag) return;
+    const side = Number(pieceElement.dataset.owner);
+    if (side !== this.game.turn || (!this.config.manual && side === COMPUTER) || this.game.winner !== null) return;
+
+    const cell = pieceElement.closest(".cell");
+    const from = cell
+      ? [Number(cell.dataset.row), Number(cell.dataset.col)]
+      : Number(pieceElement.dataset.index);
+
+    const ghost = pieceElement.cloneNode(true);
+    const rect = pieceElement.getBoundingClientRect();
+    ghost.id = "drag-ghost";
+    ghost.style.width = rect.width + "px";
+    ghost.style.height = rect.height + "px";
+    document.body.append(ghost);
+
+    this.drag = { from, side, isDrop: !cell, ghost };
+    if (cell) this.selectBoardPiece(from[0], from[1]);
+    else this.selectHandPiece(from, side);
+    this.pointerMove(event);
+    event.preventDefault();
+  },
+
+  pointerMove(event) {
+    if (!this.drag) return;
+    event.preventDefault();
+    this.drag.ghost.style.left = event.clientX + "px";
+    this.drag.ghost.style.top = event.clientY + "px";
+  },
+
+  pointerUp(event) {
+    if (!this.drag) return;
+    const drag = this.drag;
+    this.drag = null;
+    drag.ghost.remove();
+
+    const targetCell = document.elementFromPoint(event.clientX, event.clientY)?.closest(".cell");
+    if (!targetCell) return;
+
+    const row = Number(targetCell.dataset.row);
+    const col = Number(targetCell.dataset.col);
+    const move = this.legalTargets.find(candidate =>
+      candidate.to[0] === row &&
+      candidate.to[1] === col &&
+      (drag.isDrop
+        ? candidate.drop === drag.from
+        : candidate.from?.[0] === drag.from[0] && candidate.from?.[1] === drag.from[1])
+    );
+    if (move) this.play(move);
+  },
+
+  play(move) {
+    if (this.game.winner !== null) return;
+    this.turnToken++;
+    try {
+      this.game.move(move);
+    } catch (error) {
+      this.toast(error?.message || String(error));
+      return;
+    }
+
+    this.selected = null;
+    this.selectedHand = null;
+    this.legalTargets = [];
+    this.draw();
+
+    if (this.game.winner !== null) {
+      this.finish();
+      return;
+    }
+    if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
+  },
+
+  async aiTurn() {
+    if (this.config.manual || this.game.turn !== COMPUTER || this.game.winner !== null) return;
+    if (!GPUAI.ready) {
+      this.status();
+      this.toast("AIの番です。GPU再接続を押してWebGPUを起動してください。");
+      return;
+    }
+
+    const token = this.turnToken;
+    this.gpuBusy = true;
+    this.status();
+    try {
+      const delay = Math.max(0, Number(this.config.think) || 0) * 160;
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      if (token !== this.turnToken || this.config.manual || this.game.turn !== COMPUTER) return;
+
+      const move = await GPUAI.bestMove(
+        this.game,
+        COMPUTER,
+        Number(this.config.level),
+        Number(this.config.inference)
+      );
+      if (token === this.turnToken && move && !this.config.manual && this.game.turn === COMPUTER) {
+        this.play(move);
+      }
+    } catch (error) {
+      GPUAI.message = "GPU推論エラー: " + (error?.message || String(error));
+      this.toast(GPUAI.message);
+    } finally {
+      this.gpuBusy = false;
+      this.status();
+    }
+  },
+
+  async showHint() {
+    if (!GPUAI.ready) {
+      this.toast("WebGPUの接続が必要です。上部のGPU再接続を押してください。");
+      return;
+    }
+    if (this.game.winner !== null || (!this.config.manual && this.game.turn !== HUMAN)) return;
+    try {
+      const move = await GPUAI.bestMove(this.game, this.game.turn, this.config.level, this.config.inference);
+      if (!move) {
+        this.toast("合法手がありません。");
+        return;
+      }
+      const [row, col] = move.to;
+      const destination = (ROWS - row) + "段目・" + (col + 1) + "筋";
+      const description = move.drop !== undefined
+        ? EMOJI[move.type] + "を持ち駒から " + destination + " に打つ"
+        : EMOJI[this.game.board[move.from[0]][move.from[1]].type] + "を " + destination + " に動かす";
+      this.toast("💡 GPU AIのヒント: " + description);
+    } catch (error) {
+      this.toast("ヒントを計算できません: " + (error?.message || String(error)));
+    }
+  },
+
+  finish() {
+    const humanWon = this.game.winner === HUMAN;
+    $("#result-title").textContent = humanWon ? "🎉 勝利！" : "🎉 対局終了";
+    $("#result-desc").textContent = this.config.manual
+      ? (humanWon ? "下側の勝ち！" : "上側の勝ち！")
+      : (humanWon ? "ライオンをつかまえたよ！" : "AIの勝ちです。もう一度挑戦しよう！");
+    $("#result-overlay").style.display = "flex";
+    this.status();
+  },
+
+  status() {
+    const status = $("#status-text");
+    const gpuState = $("#gpu-state");
+    const retry = $("#btn-gpu-retry");
+    if (this.game.winner !== null) {
+      status.textContent = "対局終了";
+    } else if (!this.config.manual && this.game.turn === COMPUTER) {
+      status.textContent = GPUAI.ready ? "AIが考えています" : "AIの番 — GPU接続が必要です";
+    } else {
+      status.textContent = this.config.manual && this.game.turn === COMPUTER ? "相手の番です" : "あなたの番です";
+    }
+
+    gpuState.textContent = GPUAI.message;
+    gpuState.classList.toggle("gpu-ready", GPUAI.ready);
+    gpuState.classList.toggle("gpu-error", !GPUAI.ready && GPUAI.message.startsWith("WebGPU利用不可"));
+    retry.hidden = GPUAI.ready;
+    retry.disabled = this.gpuBusy;
+    $("#thinking-ui").classList.toggle("active", this.gpuBusy && !this.config.manual);
+    $("#btn-ai-help").style.display = this.config.help && !this.config.manual ? "flex" : "none";
+  },
+
+  toast(message) {
+    const element = $("#toast-message");
+    element.textContent = message;
+    element.classList.add("show");
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => element.classList.remove("show"), 4800);
+  }
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => UI.init(), { once: true });
+} else {
+  UI.init();
+}
