@@ -14,3 +14,16 @@ test('取った駒を持ち駒に入れて打てる',()=>{const g=new Game();con
 test('同じ列にヒヨコがある場合は二歩を禁止する',()=>{const g=new Game();g.b[2][0]={t:T.P,o:H};g.h[H]=[T.P];assert.equal(g.moves(H).some(m=>m.drop!==undefined&&m.to[1]===0),false);});
 test('相手の利きがない最奥段へのライオン到達でトライ勝ち',()=>{const g=new Game();g.b=Array.from({length:4},()=>Array(3).fill(null));g.b[1][1]={t:T.L,o:H};g.b[3][0]={t:T.L,o:A};g.turn=H;g.move({f:[1,1],to:[0,1]});assert.equal(g.win,H);});
 test('AIの評価推論はWebGPU compute shaderを使いCPUエンジンへ切り替えない',()=>{assert.match(source,/createComputePipelineAsync/);assert.match(source,/@compute @workgroup_size/);assert.match(source,/navigator\.gpu/);assert.doesNotMatch(source,/YaneuraOu|WebAssembly|SIMD/);});
+test('GitHub Pages向けPWAの起動先とアセット参照がdistルートで一致する',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const manifest=JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8'));
+ const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
+ assert.match(html,/\.\/manifest\.webmanifest/);
+ assert.match(html,/loadGzip\('style\.gz\.b64'\)/);
+ assert.match(html,/loadGzip\('app\.gz\.b64'\)/);
+ assert.equal(manifest.start_url,'./');
+ assert.equal(manifest.scope,'./');
+ assert.ok(manifest.icons.some(icon=>icon.src==='./assets/apple-touch-icon.png'));
+ assert.match(sw,/\.\/manifest\.webmanifest/);
+ assert.match(sw,/\.\/app\.gz\.b64/);
+});
