@@ -1,3 +1,4 @@
+import "./style.css";
 // こどもしょうぎ AI — readable source
 const $ = (selector) => document.querySelector(selector);
 const HUMAN = 0;
