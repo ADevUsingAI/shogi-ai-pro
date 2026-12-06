@@ -1,9 +1,9 @@
 {
   "name": "koma-kids-shogi",
   "private": true,
-  "version": "2.0.0",
+  "version": "3.0.0",
   "type": "module",
-  "description": "子ども向け将棋PWA。WebGPUニューラル評価器を搭載。",
+  "description": "原型デザインを継承した子ども向けどうぶつしょうぎPWA。WebGPU AI搭載。",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
