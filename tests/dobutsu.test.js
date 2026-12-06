@@ -124,7 +124,7 @@ test("PWAの起動・モジュール・キャッシュ参照がGitHub Pagesの�
   assert.doesNotMatch(html, /DecompressionStream|style\.gz\.b64|style\.css/);
   assert.match(appSource, /import ["\']\.\/style\.css["\']/);
   assert.doesNotMatch(html, /createObjectURL|app\.gz\.b64/);
-  assert.match(html, /grid-template-areas:"game game"/);
+  assert.match(css, /grid-template-areas:"game game"/);
   assert.match(css, /--glass-bg/);
   assert.match(css, /#board/);
   assert.match(finalizer, /const BUILD_ASSETS =/);
