@@ -1,4 +1,145 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff9ed"><meta name="color-scheme" content="light"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="こどもしょうぎ"><meta name="format-detection" content="telephone=no"><meta name="description" content="駒の動きが見える、子ども向けどうぶつしょうぎ。WebGPU AI搭載。"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon.svg?v=7" type="image/svg+xml"><link rel="mask-icon" href="./assets/icon-maskable.svg?v=7" color="#f4a43b"><link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=7"><title>こどもしょうぎ AI</title><style id="runtime-style"></style></head><body><div id="app"><header><h1>🦁 こどもしょうぎ AI</h1><button class="settings-btn" id="btn-open-settings" aria-label="設定">⚙️</button></header><div id="status-bar"><span id="status-text">GPU AIを準備しています</span><span id="gpu-state">GPU初期化中</span><div class="thinking-indicator" id="thinking-ui"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div><div id="toast-message" class="toast" role="status" aria-live="polite"></div><div id="enemy-hand" class="hand-container" aria-label="相手の持ち駒"></div><div id="board-wrapper"><div id="board" aria-label="どうぶつしょうぎ盤"></div></div><div id="player-hand-wrapper"><button id="btn-ai-help" title="AIヘルプ" aria-label="AIにヒントを聞く">🤖</button><div id="player-hand" class="hand-container" aria-label="あなたの持ち駒"></div></div><div id="settings-modal" role="dialog" aria-modal="true" aria-label="設定"><div class="modal-content"><h2 style="margin-top:0">⚙️ 設定</h2><div class="setting-row"><label><span>手動対局モード (2P)</span><label class="switch"><input type="checkbox" id="chk-manual"><span class="slider"></span></label></label><div class="setting-note">1つの画面で2人で遊ぶモードです。</div></div><div class="setting-row" id="row-aihelp"><label><span>AIヘルプ機能 (🤖)</span><label class="switch"><input type="checkbox" id="chk-aihelp"><span class="slider"></span></label></label><div class="setting-note">自分の手番でGPU AIからヒントをもらえます。</div></div><div class="setting-row"><label><span>盤面の背景</span></label><select id="sel-bg-type" class="form-select"><option value="default">標準（木目調）</option><option value="fuji">🗻 富士山</option><option value="sakura">🌸 桜</option><option value="kyoto">🏯 京都</option><option value="himeji">🏯 姫路城</option><option value="shrine">⛩️ 神社</option><option value="bamboo">🎋 竹林</option><option value="autumn">🍁 紅葉</option><option value="garden">🌿 庭園</option><option value="tatami">🍵 畳</option><option value="ukiyoe">🌊 浮世絵</option><option value="custom">🔗 カスタムURL</option></select><input type="url" id="inp-bg-url" class="form-input" placeholder="https://... (画像URL)" style="display:none;margin-top:8px"></div><hr style="border:0;border-top:1px solid var(--glass-border);margin:20px 0"><div class="setting-row"><label><span>AI レベル</span><span id="val-level">5</span></label><input type="range" id="inp-level" min="1" max="30" value="5"><div class="setting-note">レベル1〜4は1手先、5〜30は相手の応手も評価します。</div></div><div class="setting-row"><label><span>AI Think（考慮前の待ち時間）</span><span id="val-think">2</span></label><input type="range" id="inp-think" min="0" max="30" value="2"></div><div class="setting-row"><label><span>AI 推論（応手の評価幅）</span><span id="val-inference">30</span></label><input type="range" id="inp-inference" min="0" max="30" value="30"><div class="setting-note">数値が高いほど、GPUで評価する相手の応手が増えます。</div></div><div class="setting-note">GPU評価は手設計の初期重みです。棋譜で学習済みの強豪AIではありません。</div><button class="btn" id="btn-save-settings">完了</button><button class="btn btn-secondary" id="btn-restart">最初からやり直す</button><button class="btn btn-secondary" id="btn-close-settings">閉じる</button></div></div><div id="result-overlay"><div class="modal-content"><h1 id="result-title" style="font-size:2.2rem;margin-bottom:10px">🎉 勝利！</h1><p id="result-desc">対局終了</p><button class="btn" id="btn-play-again">もう一度遊ぶ</button></div></div><canvas id="confetti-canvas"></canvas></div><script type="module">
-async function loadGzip(file){let response;let lastError;for(const path of ['./'+file,'./public/'+file]){try{const r=await fetch(path,{cache:'no-store'});if(r.ok){response=r;break;}lastError=new Error(path+' を読み込めません (HTTP '+r.status+')')}catch(e){lastError=e}}if(!response)throw lastError||new Error(file+' を読み込めません');const b=Uint8Array.from(atob((await response.text()).trim()),c=>c.charCodeAt(0));if(!('DecompressionStream'in window))throw Error('このブラウザーはgzip展開に対応していません');const ds=new DecompressionStream('gzip');const w=ds.writable.getWriter();w.write(b);w.close();return await new Response(ds.readable).text()}
-try{document.getElementById('runtime-style').textContent=await loadGzip('style.gz.b64');const js=await loadGzip('app.gz.b64');const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));try{await import(url)}finally{URL.revokeObjectURL(url)}}catch(e){document.getElementById('status-text').textContent='アプリを起動できません';document.getElementById('toast-message').textContent=e.message;document.getElementById('toast-message').classList.add('show');}
-</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff9ed">
+  <meta name="color-scheme" content="light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="こどもしょうぎ">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="駒の動きが見える、子ども向けどうぶつしょうぎ。WebGPU AI搭載。">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg?v=8" type="image/svg+xml">
+  <link rel="mask-icon" href="./assets/icon-maskable.svg?v=8" color="#f4a43b">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=8">
+  <title>こどもしょうぎ AI</title>
+  <style id="runtime-style"></style>
+  <style>
+    #btn-gpu-retry{border:1px solid rgba(129,91,44,.24);background:rgba(255,255,255,.76);color:#684b2b;border-radius:999px;padding:6px 11px;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap}
+    #btn-gpu-retry[hidden]{display:none!important}
+    #btn-gpu-retry:disabled{opacity:.55}
+    #gpu-check-link{font-size:11px;color:#87643d;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+    #gpu-state{overflow-wrap:anywhere}
+    #gpu-state.gpu-ready{color:#28794b}
+    #gpu-state.gpu-error{color:#b34835}
+    #drag-ghost{position:fixed;z-index:99999;pointer-events:none;transform:translate(-50%,-50%);opacity:.9;filter:drop-shadow(0 8px 12px rgba(0,0,0,.22))}
+    #board,.piece,.hand-container{touch-action:none}
+    button,a{-webkit-tap-highlight-color:transparent}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>🦁 こどもしょうぎ AI</h1>
+      <button class="settings-btn" id="btn-open-settings" aria-label="設定">⚙️</button>
+    </header>
+
+    <div id="status-bar">
+      <span id="status-text">GPU AIを準備しています</span>
+      <span id="gpu-state" aria-live="polite">WebGPU初期化中</span>
+      <button id="btn-gpu-retry" type="button">GPU再接続</button>
+      <a id="gpu-check-link" href="./gpu-check.html">GPU診断</a>
+      <div class="thinking-indicator" id="thinking-ui" aria-hidden="true">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>
+
+    <div id="toast-message" class="toast" role="status" aria-live="polite"></div>
+    <div id="enemy-hand" class="hand-container" aria-label="相手の持ち駒"></div>
+    <div id="board-wrapper">
+      <div id="board" aria-label="どうぶつしょうぎ盤"></div>
+    </div>
+    <div id="player-hand-wrapper">
+      <button id="btn-ai-help" title="AIヘルプ" aria-label="AIにヒントを聞く">🤖</button>
+      <div id="player-hand" class="hand-container" aria-label="あなたの持ち駒"></div>
+    </div>
+
+    <div id="settings-modal" role="dialog" aria-modal="true" aria-label="設定">
+      <div class="modal-content">
+        <h2 style="margin-top:0">⚙️ 設定</h2>
+        <div class="setting-row">
+          <label><span>手動対局モード (2P)</span><label class="switch"><input type="checkbox" id="chk-manual"><span class="slider"></span></label></label>
+          <div class="setting-note">1つの画面で2人で遊ぶモードです。</div>
+        </div>
+        <div class="setting-row" id="row-aihelp">
+          <label><span>AIヘルプ機能 (🤖)</span><label class="switch"><input type="checkbox" id="chk-aihelp"><span class="slider"></span></label></label>
+          <div class="setting-note">自分の手番でGPU AIからヒントをもらえます。</div>
+        </div>
+        <div class="setting-row">
+          <label><span>盤面の背景</span></label>
+          <select id="sel-bg-type" class="form-select">
+            <option value="default">標準（木目調）</option><option value="fuji">🗻 富士山</option>
+            <option value="sakura">🌸 桜</option><option value="kyoto">🏯 京都</option>
+            <option value="himeji">🏯 姫路城</option><option value="shrine">⛩️ 神社</option>
+            <option value="bamboo">🎋 竹林</option><option value="autumn">🍁 紅葉</option>
+            <option value="garden">🌿 庭園</option><option value="tatami">🍵 畳</option>
+            <option value="ukiyoe">🌊 浮世絵</option><option value="custom">🔗 カスタムURL</option>
+          </select>
+          <input type="url" id="inp-bg-url" class="form-input" placeholder="https://... (画像URL)" style="display:none;margin-top:8px">
+        </div>
+        <hr style="border:0;border-top:1px solid var(--glass-border);margin:20px 0">
+        <div class="setting-row">
+          <label><span>AI レベル</span><span id="val-level">5</span></label>
+          <input type="range" id="inp-level" min="1" max="30" value="5">
+          <div class="setting-note">レベル1〜4は1手先、5〜30は相手の応手も評価します。</div>
+        </div>
+        <div class="setting-row">
+          <label><span>AI Think（考慮前の待ち時間）</span><span id="val-think">2</span></label>
+          <input type="range" id="inp-think" min="0" max="30" value="2">
+        </div>
+        <div class="setting-row">
+          <label><span>AI 推論（応手の評価幅）</span><span id="val-inference">30</span></label>
+          <input type="range" id="inp-inference" min="1" max="30" value="30">
+          <div class="setting-note">数値が高いほど、GPUで評価する相手の応手が増えます。</div>
+        </div>
+        <div class="setting-note">GPU評価は手設計の初期重みです。棋譜で学習済みの強豪AIではありません。</div>
+        <button class="btn" id="btn-save-settings">完了</button>
+        <button class="btn btn-secondary" id="btn-restart">最初からやり直す</button>
+        <button class="btn btn-secondary" id="btn-close-settings">閉じる</button>
+      </div>
+    </div>
+
+    <div id="result-overlay">
+      <div class="modal-content">
+        <h1 id="result-title" style="font-size:2.2rem;margin-bottom:10px">🎉 勝利！</h1>
+        <p id="result-desc">対局終了</p>
+        <button class="btn" id="btn-play-again">もう一度遊ぶ</button>
+      </div>
+    </div>
+    <canvas id="confetti-canvas"></canvas>
+  </div>
+
+  <script>
+    (async function loadOriginalDesign() {
+      try {
+        const response = await fetch("./style.gz.b64", { cache: "no-cache" });
+        if (!response.ok) throw new Error("デザインファイルの読み込みに失敗しました (HTTP " + response.status + ")");
+        if (!("DecompressionStream" in window)) throw new Error("このブラウザーはCSS圧縮展開に対応していません");
+        const encoded = (await response.text()).trim();
+        const binary = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+        const stream = new Blob([binary]).stream().pipeThrough(new DecompressionStream("gzip"));
+        document.getElementById("runtime-style").textContent = await new Response(stream).text();
+      } catch (error) {
+        const status = document.getElementById("status-text");
+        if (status) status.textContent = "デザインの読み込みに失敗";
+        const toast = document.getElementById("toast-message");
+        if (toast) {
+          toast.textContent = error.message || String(error);
+          toast.classList.add("show");
+        }
+      }
+    })();
+  </script>
+  <script type="module" src="./src/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(error => {
+        console.warn("Service Worker registration failed:", error);
+      });
+    }
+  </script>
+</body>
+</html>
