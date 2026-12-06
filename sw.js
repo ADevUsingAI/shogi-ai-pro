@@ -1,6 +1,6 @@
 const CACHE_NAME = 'koma-dobutsu-v5';
 const CORE = [
-  './', './index.html', './public/manifest.json',
+  './', './index.html', './manifest.json',
   './public/app.gz.b64', './public/style.gz.b64',
   './public/assets/icon.svg', './public/assets/icon-maskable.svg',
   './public/assets/apple-touch-icon.png'
