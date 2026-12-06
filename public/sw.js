@@ -1,5 +1,5 @@
 const CACHE_NAME = 'koma-dobutsu-v4';
-const CORE = ['./', './index.html', './manifest.json', './app.gz.b64', './style.gz.b64', './assets/icon.svg', './assets/icon-maskable.svg'];
+const CORE = ['./', './index.html', './manifest.json', './app.gz.b64', './style.gz.b64', './assets/icon.svg', './assets/icon-maskable.svg', './assets/apple-touch-icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
