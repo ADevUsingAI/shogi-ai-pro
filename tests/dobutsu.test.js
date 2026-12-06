@@ -115,12 +115,16 @@ test("PWAの起動・モジュール・キャッシュ参照がGitHub Pagesの�
   const manifest = JSON.parse(readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
   const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
   const diagnostic = readFileSync(new URL("../public/gpu-check.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
 
   assert.match(html, /href="\.\/manifest\.webmanifest"/);
   assert.match(html, /src="\.\/src\/app\.js"/);
   assert.match(html, /href="\.\/style\.css"/);
   assert.doesNotMatch(html, /DecompressionStream|style\.gz\.b64/);
   assert.doesNotMatch(html, /createObjectURL|app\.gz\.b64/);
+  assert.match(html, /grid-template-areas:"game game"/);
+  assert.match(css, /--glass-bg/);
+  assert.match(css, /#board/);
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.scope, "./");
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png"));
@@ -130,6 +134,7 @@ test("PWAの起動・モジュール・キャッシュ参照がGitHub Pagesの�
   assert.doesNotMatch(sw, /style\.gz\.b64/);
   assert.match(sw, /key\.startsWith\(CACHE_PREFIX\)/);
   assert.doesNotMatch(sw, /app\.gz\.b64/);
+  assert.match(source, /suppressNextClick/);
   assert.match(diagnostic, /read_write/);
   assert.match(diagnostic, /dispatchWorkgroups/);
 });
