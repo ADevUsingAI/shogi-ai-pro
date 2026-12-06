@@ -1,0 +1,20 @@
+import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = process.cwd();
+const dist = resolve(root, "dist");
+const manifestPath = resolve(dist, ".vite", "manifest.json");
+const serviceWorkerPath = resolve(dist, "sw.js");
+const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+const entry = manifest["index.html"] || Object.values(manifest).find(item => item.isEntry && item.src === "index.html");
+if (!entry || !entry.file) throw new Error("Vite manifest is missing the index.html entry.");
+const files = [...new Set([entry.file, ...(entry.css || [])])];
+if (files.some(file => file.startsWith("/") || file.includes(".."))) throw new Error("Unexpected build asset path in Vite manifest.");
+const precachePaths = files.map(file => "./" + file);
+let serviceWorker = readFileSync(serviceWorkerPath, "utf8");
+const marker = "const BUILD_ASSETS = [];";
+if (!serviceWorker.includes(marker)) throw new Error("Service Worker build asset marker was not found.");
+serviceWorker = serviceWorker.replace(marker, "const BUILD_ASSETS = " + JSON.stringify(precachePaths) + ";");
+writeFileSync(serviceWorkerPath, serviceWorker);
+rmSync(resolve(dist, ".vite"), { recursive: true, force: true });
+console.log("PWA precache assets:", precachePaths.join(", "));
