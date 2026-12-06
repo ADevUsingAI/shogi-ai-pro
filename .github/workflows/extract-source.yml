@@ -1,4 +1,4 @@
-name: Extract readable app source for maintenance
+name: Extract CSS for maintenance
 on:
   push:
     branches: [main]
@@ -8,28 +8,27 @@ on:
 permissions:
   contents: write
 jobs:
-  extract:
+  extract-css:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Expand the current gzip bundle into readable JavaScript
+      - name: Expand original prototype CSS
         run: |
-          mkdir -p src
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import zlib from 'node:zlib';
-          const encoded = fs.readFileSync('public/app.gz.b64', 'utf8').trim();
+          const encoded = fs.readFileSync('public/style.gz.b64', 'utf8').trim();
           const decoded = zlib.gunzipSync(Buffer.from(encoded, 'base64')).toString('utf8');
-          fs.writeFileSync('src/app.js', decoded + '\n');
-          console.log('Expanded src/app.js:', decoded.length, 'characters');
+          fs.writeFileSync('public/style.css', decoded + '\\n');
+          console.log('Expanded public/style.css:', decoded.length, 'characters');
           NODE
-      - name: Commit expanded source
+      - name: Commit readable CSS
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/app.js
-          git commit -m "Expose readable app source for WebGPU maintenance"
+          git add public/style.css
+          git commit -m "Expose prototype CSS as a normal stylesheet"
           git push
