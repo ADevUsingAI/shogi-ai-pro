@@ -1,4 +1,4 @@
-const CACHE_NAME = "koma-dobutsu-v7";
+const CACHE_NAME = "koma-dobutsu-v8";
 const CACHE_PREFIX = "koma-dobutsu-";
 const ROOT = new URL("./", self.registration.scope);
 const INDEX_URL = new URL("./index.html", ROOT).href;
@@ -6,7 +6,7 @@ const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./style.gz.b64",
+  "./style.css",
   "./gpu-check.html",
   "./assets/icon.svg",
   "./assets/icon-maskable.svg",
