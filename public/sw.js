@@ -1,16 +1,17 @@
-const CACHE_NAME = "koma-dobutsu-v8";
+const CACHE_NAME = "koma-dobutsu-v9";
 const CACHE_PREFIX = "koma-dobutsu-";
+const BUILD_ASSETS = [];
 const ROOT = new URL("./", self.registration.scope);
 const INDEX_URL = new URL("./index.html", ROOT).href;
 const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./style.css",
   "./gpu-check.html",
   "./assets/icon.svg",
   "./assets/icon-maskable.svg",
-  "./assets/apple-touch-icon.png"
+  "./assets/apple-touch-icon.png",
+  ...BUILD_ASSETS
 ].map(path => new URL(path, ROOT).href);
 
 self.addEventListener("install", event => {
