@@ -1,9 +1,9 @@
 {
   "name": "koma-kids-shogi",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
-  "description": "原型デザインを継承した子ども向けどうぶつしょうぎPWA。WebGPU AI搭載。",
+  "description": "元のプロトタイプデザインを継承した、iPhone向けどうぶつしょうぎWebGPU PWA",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
