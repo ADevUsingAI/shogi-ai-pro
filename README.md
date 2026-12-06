@@ -35,3 +35,10 @@ npm test
 ```
 
 WebGPUはHTTPSまたはlocalhostのWebGPU対応ブラウザーで利用してください。端末・OS・ブラウザー・GPUドライバーによって利用できない場合があります。
+
+## iPhone / WebGPU の動作条件
+
+- WebGPUを利用するには、WebGPU対応のSafariとiOS 26以降が必要です。iOS 18.xではWebGPUは標準で利用できません。
+- iPhoneではSafariで開き、共有メニューから「ホーム画面に追加」してWebアプリとして起動できます。
+- iOSのバージョンや端末のGPU状態によっては、WebGPUアダプターを取得できない場合があります。WebGPUが利用できない環境では、GPU AIが動作しないことがあります。
+- GitHub Pagesへの公開は `.github/workflows/pages.yml` がテスト・ビルド後に自動実行します。
