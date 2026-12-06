@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+const appSource = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+const source = appSource.replace(/^import\s+["\']\.\/style\.css["\'];\s*/, "");
 const context = {
   document: { readyState: "loading", addEventListener() {} },
   console,
@@ -115,23 +116,28 @@ test("PWAの起動・モジュール・キャッシュ参照がGitHub Pagesの�
   const manifest = JSON.parse(readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
   const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
   const diagnostic = readFileSync(new URL("../public/gpu-check.html", import.meta.url), "utf8");
-  const css = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+  const finalizer = readFileSync(new URL("../scripts/finalize-pwa.mjs", import.meta.url), "utf8");
 
   assert.match(html, /href="\.\/manifest\.webmanifest"/);
   assert.match(html, /src="\.\/src\/app\.js"/);
-  assert.match(html, /href="\.\/style\.css"/);
-  assert.doesNotMatch(html, /DecompressionStream|style\.gz\.b64/);
+  assert.doesNotMatch(html, /DecompressionStream|style\.gz\.b64|style\.css/);
+  assert.match(appSource, /import ["\']\.\/style\.css["\']/);
   assert.doesNotMatch(html, /createObjectURL|app\.gz\.b64/);
   assert.match(html, /grid-template-areas:"game game"/);
   assert.match(css, /--glass-bg/);
   assert.match(css, /#board/);
+  assert.match(finalizer, /const BUILD_ASSETS =/);
+  assert.match(finalizer, /manifest\["index\.html"\]/);
+  assert.match(finalizer, /precachePaths/);
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.scope, "./");
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png"));
   assert.match(sw, /koma-dobutsu-v8/);
   assert.match(sw, /gpu-check\.html/);
-  assert.match(sw, /style\.css/);
-  assert.doesNotMatch(sw, /style\.gz\.b64/);
+  assert.match(sw, /const BUILD_ASSETS = \[\]/);
+  assert.match(sw, /\.\.\.BUILD_ASSETS/);
+  assert.doesNotMatch(sw, /style\.gz\.b64|style\.css/);
   assert.match(sw, /key\.startsWith\(CACHE_PREFIX\)/);
   assert.doesNotMatch(sw, /app\.gz\.b64/);
   assert.match(source, /suppressNextClick/);
