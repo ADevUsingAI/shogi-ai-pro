@@ -133,7 +133,7 @@ test("PWAの起動・モジュール・キャッシュ参照がGitHub Pagesの�
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.scope, "./");
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png"));
-  assert.match(sw, /koma-dobutsu-v8/);
+  assert.match(sw, /koma-dobutsu-v9/);
   assert.match(sw, /gpu-check\.html/);
   assert.match(sw, /const BUILD_ASSETS = \[\]/);
   assert.match(sw, /\.\.\.BUILD_ASSETS/);
