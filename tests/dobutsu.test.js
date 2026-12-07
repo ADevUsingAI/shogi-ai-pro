@@ -187,8 +187,11 @@ test("GPUネットワークの配列サイズと初期評価が整合する", ()
 
 test("WGSLは結果を書き込み可能なGPUストレージとして定義する", () => {
   assert.match(WGSL, /var<storage, read_write> results: array<f32>/);
-  assert.match(WGSL, /@compute @workgroup_size\(32\)/);
+  assert.match(WGSL, /@compute @workgroup_size\(64\)/);
   assert.match(WGSL, /results\[item\] = score/);
+  assert.match(WGSL, /typeIndex \* 2u \+ relativeOwner/);
+  assert.doesNotMatch(WGSL, /inputWeights/);
+  assert.match(WGSL, /neuron < 40u/);
 });
 
 test("PWAのHTML・マニフェスト・Service Workerの参照先が整合する", () => {
