@@ -172,7 +172,7 @@ export class Game {
         const piece = this.board[row][col];
         if (!piece || piece.owner !== side) continue;
 
-        const forward = side === HUMAN ? -1 : 1;
+        const forward = side === HUMAN ? 1 : -1;
         for (const [dy, dx] of DIRECTIONS[piece.type]) {
           const nextRow = row + dy * forward;
           const nextCol = col + dx;
