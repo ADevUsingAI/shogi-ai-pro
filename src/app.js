@@ -480,18 +480,14 @@ const UI = {
     ghost.style.height = rect.height + "px";
     document.body.append(ghost);
 
-    const captureTarget = event.currentTarget;
-    try {
-      captureTarget.setPointerCapture(event.pointerId);
-    } catch {}
-
+    // Pointer events bubble to document, so capture is unnecessary.
+    // Avoiding capture preserves the original click target on iOS Safari.
     this.drag = {
       from,
       type: pieceElement.dataset.type,
       side,
       isDrop: !cell,
       pointerId: event.pointerId,
-      captureTarget,
       startX: event.clientX,
       startY: event.clientY,
       moved: false,
