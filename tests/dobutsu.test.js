@@ -4,7 +4,8 @@ import {
   Game,
   HUMAN,
   COMPUTER,
-  PIECES
+  PIECES,
+  directionsFor
 } from "../src/game.js";
 import {
   INPUT_COUNT,
@@ -296,4 +297,39 @@ test("持ち駒は空きマスすべてに打て、成り駒はヒヨコに戻�
   captureGame.setPosition(captureBoard, [[], []], HUMAN);
   captureGame.move({ from: [2, 1], to: [1, 1] });
   assert.deepEqual(captureGame.hands[HUMAN], ["chick"]);
+});
+
+
+test("ライオンの移動方向は先手・後手とも8方向で対称", () => {
+  for (const side of [HUMAN, COMPUTER]) {
+    const directions = directionsFor("lion", side);
+    assert.equal(directions.length, 8);
+    assert.deepEqual([...directions].map(([r,c]) => r + "," + c).sort(), ["-1,-1","-1,0","-1,1","0,-1","0,1","1,-1","1,0","1,1"]);
+  }
+});
+
+test("持ち駒は空きマスへ打て、打つと手元から盤上へ移る", () => {
+  const board = emptyBoard();
+  board[3][1] = { type: "lion", owner: HUMAN };
+  board[0][1] = { type: "lion", owner: COMPUTER };
+  const game = new Game();
+  game.setPosition(board, [["chick", "giraffe"], []], HUMAN);
+  const drops = game.legalMoves(HUMAN).filter(move => move.drop !== undefined);
+  assert.equal(drops.length, 20);
+  const drop = drops.find(move => move.type === "giraffe" && move.to[0] === 2 && move.to[1] === 0);
+  assert.ok(drop);
+  game.move(drop);
+  assert.equal(game.board[2][0].type, "giraffe");
+  assert.equal(game.board[2][0].owner, HUMAN);
+  assert.deepEqual(game.hands[HUMAN], ["chick"]);
+});
+
+test("背景ギャラリーは30種類で設定保存とAIアニメーションを実装", () => {
+  const source = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+  const htmlSource = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal((source.match(/bg\d\d: \{ name:/g) || []).length, 30);
+  assert.match(source, /localStorage\.setItem\("komaCfg"/);
+  assert.match(source, /renderBackgroundGallery/);
+  assert.match(source, /this\.play\(move, \{ animate: true \}\)/);
+  assert.match(htmlSource, /id="bg-gallery"/);
 });
