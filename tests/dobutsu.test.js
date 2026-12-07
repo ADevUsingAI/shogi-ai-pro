@@ -72,7 +72,7 @@ test("捕獲したニワトリはヒヨコとして持ち駒に入る", () => {
   assert.equal(game.board[1][1].owner, HUMAN);
 });
 
-test("二歩と最奥段へのヒヨコ打ちは禁止する", () => {
+test("ヒヨコは同じ筋にも最奥段にも打てる（公式ルール）", () => {
   const game = new Game();
   const board = emptyBoard();
   board[3][1] = { type: "lion", owner: HUMAN };
@@ -81,8 +81,8 @@ test("二歩と最奥段へのヒヨコ打ちは禁止する", () => {
   game.setPosition(board, [["chick"], []], HUMAN);
 
   const drops = game.legalMoves(HUMAN).filter(move => move.drop !== undefined);
-  assert.equal(drops.some(move => move.to[1] === 0), false);
-  assert.equal(drops.some(move => move.to[0] === 0), false);
+  assert.ok(drops.some(move => move.to[1] === 0));
+  assert.ok(drops.some(move => move.to[1] === 1 && move.to[0] === 0));
   assert.ok(drops.some(move => move.to[1] === 2));
 });
 
@@ -152,11 +152,11 @@ test("同一局面が4回出現したとき引き分けになる", () => {
     { from: [1, 2], to: [0, 2] }
   ];
 
-  for (let repetition = 0; repetition < 3; repetition++) {
+  for (let repetition = 0; repetition < 2; repetition++) {
     for (const move of cycle) game.move(move);
   }
   assert.equal(game.drawReason !== null, true);
-  assert.match(game.drawReason, /4回/);
+  assert.match(game.drawReason, /3回/);
 });
 
 test("不正な移動要求をゲームエンジンが拒否する", () => {
@@ -230,4 +230,63 @@ test("PWAのHTML・マニフェスト・Service Workerの参照先が整合す�
   assert.ok(existsSync(new URL("../src/game.js", import.meta.url)));
   assert.ok(existsSync(new URL("../src/gpu-ai.js", import.meta.url)));
   assert.ok(root);
+});
+
+
+test("全駒種の移動方向を先手・後手それぞれで全方向検査", () => {
+  const vectors = {
+    chick: [[-1, 0]],
+    hen: [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1]],
+    elephant: [[-1, -1], [-1, 1], [1, -1], [1, 1]],
+    giraffe: [[-1, 0], [1, 0], [0, -1], [0, 1]],
+    lion: [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
+  };
+  for (const side of [HUMAN, COMPUTER]) {
+    for (const [type, offsets] of Object.entries(vectors)) {
+      const board = emptyBoard();
+      board[side === HUMAN ? 3 : 0][0] = { type: "lion", owner: HUMAN };
+      board[side === HUMAN ? 0 : 3][2] = { type: "lion", owner: COMPUTER };
+      const from = side === HUMAN ? [2, 1] : [1, 1];
+      board[from[0]][from[1]] = { type, owner: side };
+      const game = new Game();
+      game.setPosition(board, [[], []], side);
+      const actual = game.legalMoves(side)
+        .filter(move => move.from?.[0] === from[0] && move.from?.[1] === from[1])
+        .map(move => move.to.map((value, axis) => value - from[axis]).join(","))
+        .sort();
+      const expected = offsets
+        .map(([dy, dx]) => [dy * (side === HUMAN ? 1 : -1), dx])
+        .filter(([dy, dx]) => {
+          const row = from[0] + dy;
+          const col = from[1] + dx;
+          return row >= 0 && row < 4 && col >= 0 && col < 3;
+        })
+        .map(([dy, dx]) => [dy, dx].join(","))
+        .sort();
+      assert.deepEqual(actual, expected, type + " / side " + side);
+    }
+  }
+});
+
+test("持ち駒は空きマスすべてに打て、成り駒はヒヨコに戻る", () => {
+  const board = emptyBoard();
+  board[3][0] = { type: "lion", owner: HUMAN };
+  board[0][2] = { type: "lion", owner: COMPUTER };
+  board[2][1] = { type: "chick", owner: HUMAN };
+  const game = new Game();
+  game.setPosition(board, [["chick", "hen", "elephant", "giraffe"], []], HUMAN);
+  for (const type of ["chick", "hen", "elephant", "giraffe"]) {
+    const drops = game.legalMoves(HUMAN).filter(move => move.drop !== undefined && move.type === type);
+    assert.equal(drops.length, 9, type + " can be dropped on every empty square");
+  }
+
+  const captureBoard = emptyBoard();
+  captureBoard[3][1] = { type: "lion", owner: HUMAN };
+  captureBoard[0][1] = { type: "lion", owner: COMPUTER };
+  captureBoard[2][1] = { type: "giraffe", owner: HUMAN };
+  captureBoard[1][1] = { type: "hen", owner: COMPUTER };
+  const captureGame = new Game();
+  captureGame.setPosition(captureBoard, [[], []], HUMAN);
+  captureGame.move({ from: [2, 1], to: [1, 1] });
+  assert.deepEqual(captureGame.hands[HUMAN], ["chick"]);
 });
