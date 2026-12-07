@@ -231,16 +231,20 @@ const UI = {
   async connectGPU() {
     this.gpuBusy = true;
     this.status();
+    let connected = false;
     try {
       await GPUAI.init(message => {
         $("#gpu-state").textContent = message;
       });
-      if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
+      connected = true;
     } catch (error) {
       this.toast("WebGPUを利用できません: " + (error?.message || String(error)));
     } finally {
       this.gpuBusy = false;
       this.status();
+    }
+    if (connected && !this.config.manual && this.game.turn === COMPUTER) {
+      this.aiTurn();
     }
   },
 
@@ -252,14 +256,15 @@ const UI = {
     button.textContent = "接続中…";
     this.gpuBusy = true;
     this.status();
+    let connected = false;
 
     try {
-      if (GPUAI.ready) GPUAI.dispose();
+      if (GPUAI.ready || GPUAI.device) GPUAI.dispose();
       await GPUAI.init(message => {
         $("#gpu-state").textContent = message;
       });
+      connected = true;
       this.toast("GPUの実計算テストに成功しました。");
-      if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
     } catch (error) {
       this.toast("GPUを再接続できません: " + (error?.message || String(error)));
     } finally {
@@ -267,6 +272,10 @@ const UI = {
       button.disabled = false;
       button.textContent = oldText;
       this.status();
+    }
+
+    if (connected && !this.config.manual && this.game.turn === COMPUTER) {
+      this.aiTurn();
     }
   },
 
@@ -474,6 +483,9 @@ const UI = {
       isDrop: !cell,
       pointerId: event.pointerId,
       captureTarget,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
       ghost
     };
 
@@ -487,6 +499,9 @@ const UI = {
   pointerMove(event) {
     if (!this.drag || event.pointerId !== this.drag.pointerId) return;
     event.preventDefault();
+    if (Math.hypot(event.clientX - this.drag.startX, event.clientY - this.drag.startY) > 8) {
+      this.drag.moved = true;
+    }
     this.drag.ghost.style.left = event.clientX + "px";
     this.drag.ghost.style.top = event.clientY + "px";
   },
@@ -513,8 +528,10 @@ const UI = {
     );
 
     if (move) {
-      this.suppressNextClick = true;
-      window.setTimeout(() => { this.suppressNextClick = false; }, 500);
+      if (drag.moved) {
+        this.suppressNextClick = true;
+        window.setTimeout(() => { this.suppressNextClick = false; }, 500);
+      }
       this.play(move);
     }
   },
