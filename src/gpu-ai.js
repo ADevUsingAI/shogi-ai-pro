@@ -13,6 +13,14 @@ export const HIDDEN_COUNT = 53;
 export const MAX_GPU_BATCH = 256;
 export const MAX_SEARCH_LEAVES = 4096;
 
+function withTimeout(promise, message, milliseconds = 15000) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), milliseconds);
+  });
+  return Promise.race([Promise.resolve(promise), timeout]).finally(() => clearTimeout(timer));
+}
+
 export const WGSL = [
   "struct Params { count: u32, pad0: u32, pad1: u32, pad2: u32 };",
   "@group(0) @binding(0) var<storage, read> inputValues: array<f32>;",
@@ -246,9 +254,10 @@ class GPUAIEngine {
 
       for (const attempt of attempts) {
         try {
-          adapter = attempt.options
-            ? await navigator.gpu.requestAdapter(attempt.options)
-            : await navigator.gpu.requestAdapter();
+          const request = attempt.options
+            ? navigator.gpu.requestAdapter(attempt.options)
+            : navigator.gpu.requestAdapter();
+          adapter = await withTimeout(request, "GPUアダプター取得がタイムアウトしました。Safariを再読み込みして再試行してください。", 12000);
           if (adapter) break;
           adapterErrors.push(attempt.label + ": アダプターなし");
         } catch (error) {
@@ -262,13 +271,18 @@ class GPUAIEngine {
 
       this.adapterInfo = adapter.info || null;
       progress("GPUデバイスを作成しています");
-      const device = await adapter.requestDevice();
+      const device = await withTimeout(
+        adapter.requestDevice(),
+        "GPUデバイスの作成がタイムアウトしました。Safariを再読み込みして再試行してください。",
+        15000
+      );
       this.device = device;
       this.lost = false;
 
       device.addEventListener("uncapturederror", event => {
         this.lastError = event.error?.message || "未処理のGPUエラー";
         this.message = "GPUエラー: " + this.lastError;
+        if (globalThis.window) window.dispatchEvent(new Event("gpu-ai-state"));
       });
 
       device.lost.then(info => {
@@ -280,12 +294,17 @@ class GPUAIEngine {
         this.lastError = info?.message || "GPUデバイスが切断されました";
         this.message = "GPU切断: " + this.lastError +
           "。再接続できない場合はページを再読み込みしてください。";
+        if (globalThis.window) window.dispatchEvent(new Event("gpu-ai-state"));
       }).catch(() => {});
 
       progress("WGSLシェーダーを検証しています");
       const shaderModule = device.createShaderModule({ code: WGSL });
       if (typeof shaderModule.getCompilationInfo === "function") {
-        const compilation = await shaderModule.getCompilationInfo();
+        const compilation = await withTimeout(
+          shaderModule.getCompilationInfo(),
+          "WGSLシェーダー検証がタイムアウトしました。",
+          15000
+        );
         const errors = compilation.messages.filter(message => message.type === "error");
         if (errors.length) {
           throw new Error("WGSL検証エラー: " + errors.map(error => error.message).join(" / "));
@@ -302,7 +321,11 @@ class GPUAIEngine {
       let pipeline;
       try {
         pipeline = typeof device.createComputePipelineAsync === "function"
-          ? await device.createComputePipelineAsync(description)
+          ? await withTimeout(
+              device.createComputePipelineAsync(description),
+              "GPUパイプライン作成がタイムアウトしました。",
+              20000
+            )
           : device.createComputePipeline(description);
       } catch (error) {
         const validation = await device.popErrorScope().catch(() => null);
@@ -463,7 +486,11 @@ class GPUAIEngine {
       encoder.copyBufferToBuffer(outputBuffer, 0, readBuffer, 0, resultBytes);
       device.queue.submit([encoder.finish()]);
 
-      await readBuffer.mapAsync(GPUMapMode.READ);
+      await withTimeout(
+        readBuffer.mapAsync(GPUMapMode.READ),
+        "GPU結果の読み戻しがタイムアウトしました。GPUを再接続してください。",
+        20000
+      );
       mappedBuffer = readBuffer;
       output = Array.from(new Float32Array(readBuffer.getMappedRange().slice(0)));
       readBuffer.unmap();
