@@ -111,9 +111,11 @@ test.describe("こどもしょうぎ AI — ブラウザー動作検査", () => 
 
     await page.goto("/gpu-check.html");
     await expect(page.locator("h1")).toContainText("WebGPU 動作診断");
+    await expect(page.locator("#state")).toHaveText("診断スクリプト読み込み済み");
     await page.locator("#run").click();
-    await expect(page.locator("#state")).not.toHaveText("診断待機中", { timeout: 30000 });
-    await expect(page.locator("#log")).not.toBeEmpty();
+    await expect(page.locator("#run")).toHaveText("GPU検査中…");
+    await expect(page.locator("#run")).toHaveText("もう一度GPUテスト", { timeout: 30000 });
+    await expect(page.locator("#log")).toContainText("1. HTTPS / Secure Context:");
     expect(pageErrors).toEqual([]);
   });
 });
