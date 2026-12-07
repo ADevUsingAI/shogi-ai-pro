@@ -26,6 +26,13 @@ export const DIRECTIONS = {
   lion: [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
 };
 
+export function directionsFor(type, side) {
+  const directions = DIRECTIONS[type];
+  if (!directions || (side !== HUMAN && side !== COMPUTER)) return [];
+  const forward = side === HUMAN ? 1 : -1;
+  return directions.map(([dy, dx]) => [dy * forward, dx]);
+}
+
 const PIECE_CODES = Object.fromEntries(PIECES.map((piece, index) => [piece, String(index)]));
 
 function inside(row, col) {
@@ -145,11 +152,8 @@ export class Game {
       for (let fromCol = 0; fromCol < COLS; fromCol++) {
         const piece = this.board[fromRow][fromCol];
         if (!piece || piece.owner !== bySide) continue;
-        const direction = bySide === HUMAN ? 1 : -1;
-
-        for (const [dy, dx] of DIRECTIONS[piece.type]) {
-          if (fromRow + dy * direction === row &&
-              fromCol + dx === col) {
+        for (const [dy, dx] of directionsFor(piece.type, bySide)) {
+          if (fromRow + dy === row && fromCol + dx === col) {
             return true;
           }
         }
@@ -175,9 +179,8 @@ export class Game {
         const piece = this.board[row][col];
         if (!piece || piece.owner !== side) continue;
 
-        const forward = side === HUMAN ? 1 : -1;
-        for (const [dy, dx] of DIRECTIONS[piece.type]) {
-          const nextRow = row + dy * forward;
+        for (const [dy, dx] of directionsFor(piece.type, side)) {
+          const nextRow = row + dy;
           const nextCol = col + dx;
           if (!inside(nextRow, nextCol)) continue;
 
@@ -192,8 +195,7 @@ export class Game {
       }
     }
 
-    // One equivalent drop move per piece type and square. The selected hand
-    // copy is not semantically important when several identical pieces exist.
+    // Official animal-shogi rules allow nifu, pawn-drop mate and a chick on the last rank.
     const availableTypes = [...new Set(this.hands[side])];
     for (const type of availableTypes) {
       const handIndex = this.hands[side].indexOf(type);
