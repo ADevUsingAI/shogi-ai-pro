@@ -51,6 +51,26 @@ test.describe("こどもしょうぎ AI — ブラウザー動作検査", () => 
     await expect(page.locator('#board .cell[data-row="2"][data-col="1"] .piece')).toHaveCount(0);
   });
 
+
+  test("ドラッグ＆ドロップでも一手だけ処理される", async ({ page }) => {
+    await page.goto("/");
+    const source = page.locator('#board .cell[data-row="2"][data-col="1"] .piece');
+    const target = page.locator('#board .cell[data-row="1"][data-col="1"]');
+    const sourceBox = await source.boundingBox();
+    const targetBox = await target.boundingBox();
+    expect(sourceBox).not.toBeNull();
+    expect(targetBox).not.toBeNull();
+
+    await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 6 });
+    await page.mouse.up();
+
+    await expect(page.locator('#board .cell[data-row="1"][data-col="1"] .piece')).toHaveCount(1);
+    await expect(page.locator("#player-hand .piece")).toHaveCount(1);
+    await expect(page.locator('#board .cell[data-row="2"][data-col="1"] .piece')).toHaveCount(0);
+  });
+
   test("設定モーダルの開閉とiPhone設定の保存が動作する", async ({ page }) => {
     await page.goto("/");
     await page.locator("#btn-open-settings").click();
