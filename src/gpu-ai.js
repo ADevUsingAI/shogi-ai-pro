@@ -356,15 +356,22 @@ class GPUAIEngine {
 
       progress("GPUの実計算と結果を照合しています");
       const probe = new Game();
-      const expected = cpuReferenceScore(probe, HUMAN, network);
-      const actual = (await this.evaluate([probe], HUMAN))[0];
-      const tolerance = Math.max(0.05, Math.abs(expected) * 0.0001);
+      probe.move({ from: [2, 1], to: [1, 1] });
+      const mirror = new Game();
+      mirror.move({ from: [2, 1], to: [1, 1] });
+      const probes = [probe, mirror];
+      const expected = probes.map(position => cpuReferenceScore(position, HUMAN, network));
+      const actual = await this.evaluate(probes, HUMAN);
 
-      if (!Number.isFinite(actual) || Math.abs(actual - expected) > tolerance) {
-        throw new Error(
-          "GPU計算結果が一致しません。期待値=" + expected.toFixed(3) +
-          " / 実測値=" + String(actual)
-        );
+      for (let index = 0; index < expected.length; index++) {
+        const tolerance = Math.max(0.05, Math.abs(expected[index]) * 0.0001);
+        if (!Number.isFinite(actual[index]) || Math.abs(actual[index] - expected[index]) > tolerance) {
+          throw new Error(
+            "GPU計算結果が一致しません。局面=" + index +
+            " / 期待値=" + expected[index].toFixed(3) +
+            " / 実測値=" + String(actual[index])
+          );
+        }
       }
 
       progress("WebGPU接続・GPU計算テスト成功");
