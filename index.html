@@ -55,7 +55,10 @@
 
     <div id="settings-modal" role="dialog" aria-modal="true" aria-label="設定">
       <div class="modal-content">
-        <h2 style="margin-top:0">⚙️ 設定</h2>
+        <div class="settings-titlebar">
+          <h2>⚙️ 設定</h2>
+          <button class="settings-close-icon" id="btn-close-settings" type="button" aria-label="設定を閉じる" title="設定を閉じる">×</button>
+        </div>
 
         <div class="setting-row">
           <div class="setting-heading">
@@ -120,7 +123,6 @@
         <div class="setting-note">GPU評価は駒価値・位置・持ち駒を使った初期モデルです。棋譜で学習済みの強豪AIではありません。</div>
         <button class="btn" id="btn-save-settings" type="button">完了</button>
         <button class="btn btn-secondary" id="btn-restart" type="button">最初からやり直す</button>
-        <button class="btn btn-secondary" id="btn-close-settings" type="button">閉じる</button>
       </div>
     </div>
 
