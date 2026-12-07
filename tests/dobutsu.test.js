@@ -36,6 +36,18 @@ test("初期配置と双方の基本移動方向が正しい", () => {
   ));
 });
 
+test("WebGPU自己診断で使う2つの検査局面は合法手で作成できる", () => {
+  const captureProbe = new Game();
+  assert.doesNotThrow(() =>
+    captureProbe.move({ from: [2, 1], to: [1, 1] })
+  );
+
+  const positionalProbe = new Game();
+  assert.doesNotThrow(() =>
+    positionalProbe.move({ from: [3, 2], to: [2, 2] })
+  );
+});
+
 test("ヒヨコは最奥段で必ずニワトリに成る", () => {
   const game = new Game();
   const board = emptyBoard();
