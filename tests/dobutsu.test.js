@@ -192,7 +192,7 @@ test("PWAのHTML・マニフェスト・Service Workerの参照先が整合す�
   assert.match(html, /href="\.\/manifest\.webmanifest"/);
   assert.match(html, /src="\.\/src\/app\.js"/);
   assert.match(html, /href="\.\/assets\/apple-touch-icon\.png"/);
-  assert.doesNotMatch(html, /\\?v=/);
+  assert.equal(html.includes("?v="), false);
   assert.doesNotMatch(html, /createObjectURL|app\.gz\.b64|style\.gz\.b64/);
   assert.equal((html.match(/<label/g) || []).length, (html.match(/<\/label>/g) || []).length);
   assert.equal(manifest.start_url, "./");
@@ -200,14 +200,14 @@ test("PWAのHTML・マニフェスト・Service Workerの参照先が整合す�
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png"));
   assert.match(sw, /koma-dobutsu-v10/);
   assert.match(sw, /gpu-check\.html/);
-  assert.match(sw, /\\.\\.\\.BUILD_ASSETS/);
+  assert.ok(sw.includes("...BUILD_ASSETS"));
   assert.match(finalizer, /item.src === "gpu-check.html"/);
-  assert.match(finalizer, /item.imports \\|\\| \[\]/);
-  assert.match(diagnosticHtml, /src="\\.\\/src\\/gpu-check\\.js"/);
+  assert.ok(finalizer.includes("item.imports || []"));
+  assert.ok(diagnosticHtml.includes('src="./src/gpu-check.js"'));
   assert.match(diagnosticScript, /GPUAI.init/);
   assert.match(diagnosticScript, /GPUAI.ready/);
   assert.match(appSource, /pointerCancel/);
-  assert.match(appSource, /Math\\.hypot/);
+  assert.ok(appSource.includes("Math.hypot"));
   assert.ok(existsSync(new URL("../gpu-check.html", import.meta.url)));
   assert.ok(existsSync(new URL("../src/gpu-check.js", import.meta.url)));
   assert.ok(existsSync(new URL("../src/game.js", import.meta.url)));
