@@ -214,7 +214,7 @@ test("PWAのHTML・マニフェスト・Service Workerの参照先が整合す�
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.scope, "./");
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png"));
-  assert.match(sw, /koma-dobutsu-v12/);
+  assert.match(sw, /koma-dobutsu-v13/);
   assert.match(sw, /gpu-check\.html/);
   assert.ok(sw.includes("...BUILD_ASSETS"));
   assert.match(finalizer, /item.src === "gpu-check.html"/);
