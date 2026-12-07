@@ -77,7 +77,7 @@ test("ヒヨコは同じ筋にも最奥段にも打てる（公式ルール）",
   const game = new Game();
   const board = emptyBoard();
   board[3][1] = { type: "lion", owner: HUMAN };
-  board[0][1] = { type: "lion", owner: COMPUTER };
+  board[0][2] = { type: "lion", owner: COMPUTER };
   board[2][0] = { type: "chick", owner: HUMAN };
   game.setPosition(board, [["chick"], []], HUMAN);
 
