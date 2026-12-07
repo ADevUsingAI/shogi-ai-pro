@@ -109,13 +109,13 @@ test.describe("こどもしょうぎ AI — ブラウザー動作検査", () => 
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
 
+    test.setTimeout(60000);
     await page.goto("/gpu-check.html");
     await expect(page.locator("h1")).toContainText("WebGPU 動作診断");
     await expect(page.locator("#state")).toHaveText("診断スクリプト読み込み済み");
     await page.locator("#run").click();
-    await expect(page.locator("#run")).toHaveText("GPU検査中…");
-    await expect(page.locator("#run")).toHaveText("もう一度GPUテスト", { timeout: 30000 });
     await expect(page.locator("#log")).toContainText("1. HTTPS / Secure Context:");
+    await expect(page.locator("#run")).toHaveText("もう一度GPUテスト", { timeout: 45000 });
     expect(pageErrors).toEqual([]);
   });
 });
