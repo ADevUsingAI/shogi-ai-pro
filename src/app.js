@@ -124,6 +124,7 @@ const UI = {
 
     $("#btn-open-settings").addEventListener("click", () => {
       $("#settings-modal").style.display = "flex";
+      this.renderBackgroundGallery();
     });
     $("#btn-close-settings").addEventListener("click", () => this.closeSettings());
     $("#btn-save-settings").addEventListener("click", () => {
@@ -239,7 +240,6 @@ const UI = {
     $("#chk-aihelp").checked = this.config.help;
     $("#chk-aihelp").disabled = this.config.manual;
     $("#inp-bg-url").value = this.config.url;
-    this.renderBackgroundGallery();
     $("#inp-bg-url").style.display = this.config.bg === "custom" ? "block" : "none";
     $("#btn-ai-help").style.display =
       this.config.help && !this.config.manual ? "flex" : "none";
@@ -271,7 +271,7 @@ const UI = {
       button.setAttribute("aria-label", item.name + "の背景を選択");
       const preview = document.createElement("span");
       preview.className = "bg-choice-preview";
-      if (item.url) preview.style.backgroundImage = "url(" + JSON.stringify(item.url) + ")";
+      if (item.url) preview.style.backgroundImage = "url(" + JSON.stringify(item.url.replace("w=640&q=78", "w=260&q=55")) + ")";
       else preview.classList.add(item.id === "custom" ? "custom-preview" : "wood-preview");
       const caption = document.createElement("span");
       caption.className = "bg-choice-caption";
@@ -657,14 +657,15 @@ const UI = {
     clone.classList.add("piece-animating");
     clone.style.width = start.width + "px"; clone.style.height = start.height + "px";
     clone.style.left = start.left + "px"; clone.style.top = start.top + "px";
-    clone.style.margin = "0"; clone.style.transform = "translate3d(0,0,0)";
+    const rotation = clone.classList.contains("enemy") ? " rotate(180deg)" : "";
+    clone.style.margin = "0"; clone.style.transform = "translate3d(0,0,0)" + rotation;
     document.body.append(clone);
     const dx = targetRect.left + targetRect.width / 2 - (start.left + start.width / 2);
     const dy = targetRect.top + targetRect.height / 2 - (start.top + start.height / 2);
     let removed = false;
     const remove = () => { if (!removed) { removed = true; clone.remove(); } };
     clone.addEventListener("transitionend", remove, { once: true });
-    requestAnimationFrame(() => { clone.style.transform = "translate3d(" + dx + "px," + dy + "px,0) scale(.96)"; });
+    requestAnimationFrame(() => { clone.style.transform = "translate3d(" + dx + "px," + dy + "px,0) scale(.96)" + rotation; });
     window.setTimeout(remove, 1050);
   },
 
