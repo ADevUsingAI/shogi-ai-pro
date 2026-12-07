@@ -355,11 +355,11 @@ class GPUAIEngine {
       };
 
       progress("GPUの実計算と結果を照合しています");
-      const probe = new Game();
-      probe.move({ from: [2, 1], to: [1, 1] });
-      const mirror = new Game();
-      mirror.move({ from: [2, 1], to: [1, 1] });
-      const probes = [probe, mirror];
+      const captureProbe = new Game();
+      captureProbe.move({ from: [2, 1], to: [1, 1] });
+      const positionalProbe = new Game();
+      positionalProbe.move({ from: [3, 0], to: [2, 0] });
+      const probes = [captureProbe, positionalProbe];
       const expected = probes.map(position => cpuReferenceScore(position, HUMAN, network));
       const actual = await this.evaluate(probes, HUMAN);
 
