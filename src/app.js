@@ -11,19 +11,39 @@ const DEFAULT_CONFIG = Object.freeze({
   bg: "default",
   url: ""
 });
-const BACKGROUNDS = {
-  default: "",
-  fuji: "https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?auto=format&fit=crop&w=900&q=80",
-  sakura: "https://images.unsplash.com/photo-1522383225653-ed111181a951?auto=format&fit=crop&w=900&q=80",
-  kyoto: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80",
-  himeji: "https://images.unsplash.com/photo-1555461159-fb92eb29b319?auto=format&fit=crop&w=900&q=80",
-  shrine: "https://images.unsplash.com/photo-1516483638261-f40af5ff2411?auto=format&fit=crop&w=900&q=80",
-  bamboo: "https://images.unsplash.com/photo-1576485290814-1c72aa4bbb8e?auto=format&fit=crop&w=900&q=80",
-  autumn: "https://images.unsplash.com/photo-1507005470077-22f360e22709?auto=format&fit=crop&w=900&q=80",
-  garden: "https://images.unsplash.com/photo-1493780474015-ba834fd0ce2f?auto=format&fit=crop&w=900&q=80",
-  tatami: "https://images.unsplash.com/photo-1615112111108-72b2dc0125c5?auto=format&fit=crop&w=900&q=80",
-  ukiyoe: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Great_Wave_off_Kanagawa2.jpg/800px-Great_Wave_off_Kanagawa2.jpg"
+const BACKGROUND_PRESETS = {
+  bg01: { name: "桜", emoji: "🌸", url: "https://images.unsplash.com/photo-1522383225653-ed111181a951?auto=format&fit=crop&w=640&q=78" },
+  bg02: { name: "富士山", emoji: "🗻", url: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=640&q=78" },
+  bg03: { name: "深い森", emoji: "🌲", url: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=640&q=78" },
+  bg04: { name: "青い海", emoji: "🌊", url: "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=640&q=78" },
+  bg05: { name: "朝焼け", emoji: "🌄", url: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=640&q=78" },
+  bg06: { name: "星空", emoji: "✨", url: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=640&q=78" },
+  bg07: { name: "オーロラ", emoji: "🌌", url: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=640&q=78" },
+  bg08: { name: "紅葉", emoji: "🍁", url: "https://images.unsplash.com/photo-1507005470077-22f360e22709?auto=format&fit=crop&w=640&q=78" },
+  bg09: { name: "竹林", emoji: "🎋", url: "https://images.unsplash.com/photo-1576485290814-1c72aa4bbb8e?auto=format&fit=crop&w=640&q=78" },
+  bg10: { name: "京都", emoji: "🏯", url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=640&q=78" },
+  bg11: { name: "神社", emoji: "⛩️", url: "https://images.unsplash.com/photo-1516483638261-f40af5ff2411?auto=format&fit=crop&w=640&q=78" },
+  bg12: { name: "雪山", emoji: "❄️", url: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=640&q=78" },
+  bg13: { name: "草原", emoji: "🌿", url: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=640&q=78" },
+  bg14: { name: "青空", emoji: "☁️", url: "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=640&q=78" },
+  bg15: { name: "湖畔", emoji: "🏞️", url: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=640&q=78" },
+  bg16: { name: "砂浜", emoji: "🏖️", url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=640&q=78" },
+  bg17: { name: "波", emoji: "💧", url: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=640&q=78" },
+  bg18: { name: "木漏れ日", emoji: "🌳", url: "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=640&q=78" },
+  bg19: { name: "野花", emoji: "🌼", url: "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=640&q=78" },
+  bg20: { name: "植物", emoji: "🪴", url: "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=640&q=78" },
+  bg21: { name: "花景色", emoji: "🌷", url: "https://images.unsplash.com/photo-1499002238440-d264edd596ec?auto=format&fit=crop&w=640&q=78" },
+  bg22: { name: "山の夜", emoji: "🌠", url: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=640&q=78" },
+  bg23: { name: "夕暮れ", emoji: "🌅", url: "https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=640&q=78" },
+  bg24: { name: "静かな森", emoji: "🌲", url: "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=640&q=78" },
+  bg25: { name: "日本庭園", emoji: "🍃", url: "https://images.unsplash.com/photo-1493780474015-ba834fd0ce2f?auto=format&fit=crop&w=640&q=78" },
+  bg26: { name: "和の木目", emoji: "🪵", url: "https://images.unsplash.com/photo-1615112111108-72b2dc0125c5?auto=format&fit=crop&w=640&q=78" },
+  bg27: { name: "アート", emoji: "🎨", url: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=640&q=78" },
+  bg28: { name: "山道", emoji: "🥾", url: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=640&q=78" },
+  bg29: { name: "夜の森", emoji: "🌙", url: "https://images.unsplash.com/photo-1475274047050-1d0c0975c63e?auto=format&fit=crop&w=640&q=78" },
+  bg30: { name: "花畑", emoji: "🌺", url: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=640&q=78" }
 };
+const BACKGROUNDS = Object.fromEntries([["default", ""], ...Object.entries(BACKGROUND_PRESETS).map(([id, item]) => [id, item.url]), ["custom", ""]]);
 
 function clampInteger(value, min, max, fallback) {
   const number = Number(value);
@@ -105,11 +125,9 @@ const UI = {
     $("#btn-open-settings").addEventListener("click", () => {
       $("#settings-modal").style.display = "flex";
     });
-    $("#btn-close-settings").addEventListener("click", () => {
-      $("#settings-modal").style.display = "none";
-    });
+    $("#btn-close-settings").addEventListener("click", () => this.closeSettings());
     $("#btn-save-settings").addEventListener("click", () => {
-      this.saveSettings();
+      if (this.saveSettings()) this.toast("設定を保存しました。");
       $("#settings-modal").style.display = "none";
       this.status();
       if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
@@ -141,10 +159,13 @@ const UI = {
         this.config.help && !this.config.manual ? "flex" : "none";
     });
 
-    $("#sel-bg-type").addEventListener("change", event => {
-      this.config.bg = event.target.value;
+    $("#bg-gallery").addEventListener("click", event => {
+      const choice = event.target.closest("[data-bg]");
+      if (!choice) return;
+      this.config.bg = choice.dataset.bg;
       $("#inp-bg-url").style.display = this.config.bg === "custom" ? "block" : "none";
       this.applyBackground();
+      this.renderBackgroundGallery();
     });
     $("#inp-bg-url").addEventListener("input", event => {
       this.config.url = event.target.value;
@@ -166,14 +187,10 @@ const UI = {
     $("#enemy-hand").addEventListener("click", event => this.handClick(event, COMPUTER));
 
     $("#settings-modal").addEventListener("click", event => {
-      if (event.target.id === "settings-modal") {
-        $("#settings-modal").style.display = "none";
-      }
+      if (event.target.id === "settings-modal") this.closeSettings();
     });
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        $("#settings-modal").style.display = "none";
-      }
+      if (event.key === "Escape" && $("#settings-modal").style.display !== "none") this.closeSettings();
     });
     window.addEventListener("gpu-ai-state", () => this.status());
     const updateGlassLight = event => {
@@ -185,6 +202,11 @@ const UI = {
     };
     document.addEventListener("pointermove", updateGlassLight, { passive: true });
     document.addEventListener("pointerdown", updateGlassLight, { passive: true });
+  },
+
+  closeSettings() {
+    this.saveSettings();
+    $("#settings-modal").style.display = "none";
   },
 
   saveSettings() {
@@ -199,8 +221,12 @@ const UI = {
     };
     try {
       localStorage.setItem("komaCfg", JSON.stringify(this.config));
-    } catch {}
+    } catch (error) {
+      this.toast("設定を保存できませんでした。ブラウザーの保存領域を確認してください。");
+      return false;
+    }
     this.applySettings();
+    return true;
   },
 
   applySettings() {
@@ -212,8 +238,8 @@ const UI = {
     $("#chk-manual").checked = this.config.manual;
     $("#chk-aihelp").checked = this.config.help;
     $("#chk-aihelp").disabled = this.config.manual;
-    $("#sel-bg-type").value = this.config.bg;
     $("#inp-bg-url").value = this.config.url;
+    this.renderBackgroundGallery();
     $("#inp-bg-url").style.display = this.config.bg === "custom" ? "block" : "none";
     $("#btn-ai-help").style.display =
       this.config.help && !this.config.manual ? "flex" : "none";
@@ -225,7 +251,34 @@ const UI = {
     if (this.config.bg === "custom") url = safeHttpsUrl(this.config.url);
 
     const board = $("#board");
-    board.style.backgroundImage = url ? "url(" + JSON.stringify(url) + ")" : "none";
+    board.style.backgroundImage = url ? "linear-gradient(rgba(255,248,230,.22),rgba(255,248,230,.22)),url(" + JSON.stringify(url) + ")" : "none";
+    board.style.backgroundSize = url ? "cover" : "";
+    board.style.backgroundPosition = url ? "center" : "";
+    board.style.backgroundRepeat = url ? "no-repeat" : "";
+  },
+
+  renderBackgroundGallery() {
+    const gallery = $("#bg-gallery");
+    if (!gallery) return;
+    const items = [{ id: "default", name: "木目", emoji: "🪵", url: "" }, ...Object.entries(BACKGROUND_PRESETS).map(([id, item]) => ({ id, ...item })), { id: "custom", name: "画像URL", emoji: "🔗", url: "" }];
+    gallery.replaceChildren();
+    for (const item of items) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "bg-choice" + (this.config.bg === item.id ? " selected" : "");
+      button.dataset.bg = item.id;
+      button.setAttribute("aria-pressed", String(this.config.bg === item.id));
+      button.setAttribute("aria-label", item.name + "の背景を選択");
+      const preview = document.createElement("span");
+      preview.className = "bg-choice-preview";
+      if (item.url) preview.style.backgroundImage = "url(" + JSON.stringify(item.url) + ")";
+      else preview.classList.add(item.id === "custom" ? "custom-preview" : "wood-preview");
+      const caption = document.createElement("span");
+      caption.className = "bg-choice-caption";
+      caption.textContent = item.emoji + " " + item.name;
+      button.append(preview, caption);
+      gallery.append(button);
+    }
   },
 
   updateBoardSize() {
@@ -562,9 +615,10 @@ const UI = {
     this.drag = null;
   },
 
-  play(move) {
+  play(move, options = {}) {
     if (this.game.isTerminal()) return;
     this.turnToken++;
+    const animation = options.animate ? this.captureAnimationSource(move) : null;
 
     try {
       this.game.move(move);
@@ -577,12 +631,41 @@ const UI = {
     this.selectedHand = null;
     this.legalTargets = [];
     this.draw();
+    if (animation) this.animateMove(animation, move.to);
 
     if (this.game.isTerminal()) {
       this.finish();
       return;
     }
     if (!this.config.manual && this.game.turn === COMPUTER) this.aiTurn();
+  },
+
+  captureAnimationSource(move) {
+    const source = move.drop !== undefined
+      ? $("#enemy-hand .piece[data-index=\"" + move.drop + "\"]")
+      : $("#board .cell[data-row=\"" + move.from[0] + "\"][data-col=\"" + move.from[1] + "\"] .piece");
+    if (!source) return null;
+    return { clone: source.cloneNode(true), rect: source.getBoundingClientRect() };
+  },
+
+  animateMove(snapshot, destination) {
+    const target = $("#board .cell[data-row=\"" + destination[0] + "\"][data-col=\"" + destination[1] + "\"]");
+    if (!target) return;
+    const targetRect = target.getBoundingClientRect();
+    const start = snapshot.rect;
+    const clone = snapshot.clone;
+    clone.classList.add("piece-animating");
+    clone.style.width = start.width + "px"; clone.style.height = start.height + "px";
+    clone.style.left = start.left + "px"; clone.style.top = start.top + "px";
+    clone.style.margin = "0"; clone.style.transform = "translate3d(0,0,0)";
+    document.body.append(clone);
+    const dx = targetRect.left + targetRect.width / 2 - (start.left + start.width / 2);
+    const dy = targetRect.top + targetRect.height / 2 - (start.top + start.height / 2);
+    let removed = false;
+    const remove = () => { if (!removed) { removed = true; clone.remove(); } };
+    clone.addEventListener("transitionend", remove, { once: true });
+    requestAnimationFrame(() => { clone.style.transform = "translate3d(" + dx + "px," + dy + "px,0) scale(.96)"; });
+    window.setTimeout(remove, 1050);
   },
 
   async aiTurn() {
@@ -612,7 +695,7 @@ const UI = {
 
       if (token === this.turnToken && move && !this.config.manual &&
           this.game.turn === COMPUTER && !this.game.isTerminal()) {
-        this.play(move);
+        this.play(move, { animate: true });
       }
     } catch (error) {
       GPUAI.lastError = error?.message || String(error);
