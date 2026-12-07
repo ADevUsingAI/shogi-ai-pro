@@ -491,7 +491,7 @@ class GPUAIEngine {
       const pass = encoder.beginComputePass();
       pass.setPipeline(this.pipeline);
       pass.setBindGroup(0, bindGroup);
-      pass.dispatchWorkgroups(Math.ceil(games.length / 32));
+      pass.dispatchWorkgroups(Math.ceil(games.length / 64));
       pass.end();
       encoder.copyBufferToBuffer(outputBuffer, 0, readBuffer, 0, resultBytes);
       device.queue.submit([encoder.finish()]);
