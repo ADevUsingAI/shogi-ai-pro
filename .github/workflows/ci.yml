@@ -1,4 +1,4 @@
-name: Test and build
+name: Test, build and browser verification
 on:
   push:
     branches: [main]
@@ -6,9 +6,13 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -16,9 +20,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install dependencies
         run: npm install
-      - name: Run animal shogi and GPU path tests
+      - name: Install Chromium and WebKit for browser tests
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run game, rules and GPU model tests
         run: npm test
-      - name: Build production app
+      - name: Build production PWA
         run: npm run build
+      - name: Run Chromium and iPhone-sized WebKit tests
+        run: npm run test:e2e
