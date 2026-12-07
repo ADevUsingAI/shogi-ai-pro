@@ -24,6 +24,11 @@ test.describe("こどもしょうぎ AI — ブラウザー動作検査", () => 
     await expect(page.locator("#board .cell")).toHaveCount(12);
     await expect(page.locator("#player-hand")).toBeVisible();
     await expect(page.locator("#enemy-hand")).toBeVisible();
+    await expect(page.locator("#settings-modal")).toBeHidden();
+    await expect(page.locator("#board .cell")).toHaveCount(12);
+    await expect(page.locator('link[rel="stylesheet"][href="./src/style.css"]')).toHaveCount(1);
+    const modalDisplay = await page.locator("#settings-modal").evaluate(element => getComputedStyle(element).display);
+    expect(modalDisplay).toBe("none");
 
     const styleState = await page.locator("header").evaluate(element => {
       const style = getComputedStyle(element);
