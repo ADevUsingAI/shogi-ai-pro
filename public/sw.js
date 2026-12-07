@@ -1,4 +1,4 @@
-const CACHE_NAME = "koma-dobutsu-v12";
+const CACHE_NAME = "koma-dobutsu-v13";
 const CACHE_PREFIX = "koma-dobutsu-";
 const BUILD_ASSETS = [];
 const ROOT = new URL("./", self.registration.scope);
