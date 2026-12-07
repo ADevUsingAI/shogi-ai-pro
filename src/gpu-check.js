@@ -1,8 +1,9 @@
 import { GPUAI } from "./gpu-ai.js";
 
-const $ = id => document.getElementById(id);
+const $ = selector => document.querySelector(selector);
 const reportLines = [];
 let running = false;
+setState("診断スクリプト読み込み済み");
 
 function append(line) {
   reportLines.push(line);
