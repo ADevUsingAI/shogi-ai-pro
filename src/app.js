@@ -1,4 +1,3 @@
-import "./style.css";
 import { Game, HUMAN, COMPUTER, ROWS, COLS, EMOJI, DIRECTIONS } from "./game.js";
 import { GPUAI } from "./gpu-ai.js";
 
@@ -177,6 +176,15 @@ const UI = {
       }
     });
     window.addEventListener("gpu-ai-state", () => this.status());
+    const updateGlassLight = event => {
+      const surface = event.target?.closest?.("header,.glass-regular,.glass-clear,.modal-content,.settings-btn,#btn-ai-help,#btn-gpu-retry");
+      if (!surface) return;
+      const rect = surface.getBoundingClientRect();
+      surface.style.setProperty("--x", ((event.clientX - rect.left) / Math.max(1, rect.width) * 100) + "%");
+      surface.style.setProperty("--y", ((event.clientY - rect.top) / Math.max(1, rect.height) * 100) + "%");
+    };
+    document.addEventListener("pointermove", updateGlassLight, { passive: true });
+    document.addEventListener("pointerdown", updateGlassLight, { passive: true });
   },
 
   saveSettings() {
