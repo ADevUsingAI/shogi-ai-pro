@@ -56,8 +56,14 @@ test.describe("こどもしょうぎ AI — ブラウザー動作検査", () => 
     await page.locator("#btn-open-settings").click();
     await expect(page.locator("#settings-modal")).toBeVisible();
 
-    await page.locator("#inp-level").fill("17");
-    await page.locator("#inp-inference").fill("11");
+    await page.locator("#inp-level").evaluate(element => {
+      element.value = "17";
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await page.locator("#inp-inference").evaluate(element => {
+      element.value = "11";
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await page.locator("#btn-save-settings").click();
 
     await expect(page.locator("#settings-modal")).toBeHidden();
