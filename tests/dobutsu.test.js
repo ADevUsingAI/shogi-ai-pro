@@ -259,7 +259,8 @@ test("全駒種の移動方向を先手・後手それぞれで全方向検査",
         .filter(([dy, dx]) => {
           const row = from[0] + dy;
           const col = from[1] + dx;
-          return row >= 0 && row < 4 && col >= 0 && col < 3;
+          return row >= 0 && row < 4 && col >= 0 && col < 3 &&
+            board[row][col]?.owner !== side;
         })
         .map(([dy, dx]) => [dy, dx].join(","))
         .sort();
