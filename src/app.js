@@ -176,6 +176,7 @@ const UI = {
         $("#settings-modal").style.display = "none";
       }
     });
+    window.addEventListener("gpu-ai-state", () => this.status());
   },
 
   saveSettings() {
