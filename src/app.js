@@ -523,7 +523,7 @@ const UI = {
       candidate.to[0] === row &&
       candidate.to[1] === col &&
       (drag.isDrop
-        ? candidate.type === drag.type
+        ? candidate.drop !== undefined && candidate.type === drag.type
         : candidate.from?.[0] === drag.from[0] &&
           candidate.from?.[1] === drag.from[1])
     );
