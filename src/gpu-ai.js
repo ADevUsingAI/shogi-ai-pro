@@ -24,32 +24,37 @@ function withTimeout(promise, message, milliseconds = 15000) {
 export const WGSL = [
   "struct Params { count: u32, pad0: u32, pad1: u32, pad2: u32 };",
   "@group(0) @binding(0) var<storage, read> inputValues: array<f32>;",
-  "@group(0) @binding(1) var<storage, read> inputWeights: array<f32>;",
-  "@group(0) @binding(2) var<storage, read> hiddenBias: array<f32>;",
-  "@group(0) @binding(3) var<storage, read> outputWeights: array<f32>;",
-  "@group(0) @binding(4) var<storage, read_write> results: array<f32>;",
-  "@group(0) @binding(5) var<uniform> params: Params;",
-  "@compute @workgroup_size(32)",
+  "@group(0) @binding(1) var<storage, read> hiddenBias: array<f32>;",
+  "@group(0) @binding(2) var<storage, read> outputWeights: array<f32>;",
+  "@group(0) @binding(3) var<storage, read_write> results: array<f32>;",
+  "@group(0) @binding(4) var<uniform> params: Params;",
+  "@compute @workgroup_size(64)",
   "fn main(@builtin(global_invocation_id) gid: vec3<u32>) {",
   "  let item = gid.x;",
   "  if (item >= params.count) { return; }",
   "  let inputBase = item * 133u;",
-  "  var hidden: array<f32, 53>;",
-  "  for (var neuron = 0u; neuron < 53u; neuron = neuron + 1u) {",
-  "    var sum = hiddenBias[neuron];",
-  "    let weightBase = neuron * 133u;",
-  "    for (var feature = 0u; feature < 133u; feature = feature + 1u) {",
-  "      sum = sum + inputWeights[weightBase + feature] * inputValues[inputBase + feature];",
-  "    }",
-  "    hidden[neuron] = max(sum, 0.0);",
-  "  }",
   "  var score = 0.0;",
   "  for (var neuron = 0u; neuron < 53u; neuron = neuron + 1u) {",
-  "    score = score + hidden[neuron] * outputWeights[neuron];",
+  "    var sum = hiddenBias[neuron];",
+  "    if (neuron < 40u) {",
+  "      let channel = neuron / 4u;",
+  "      let typeIndex = channel / 2u;",
+  "      let relativeOwner = channel % 2u;",
+  "      let rank = neuron % 4u;",
+  "      for (var col = 0u; col < 3u; col = col + 1u) {",
+  "        let feature = (rank * 3u + col) * 10u + typeIndex * 2u + relativeOwner;",
+  "        sum = sum + inputValues[inputBase + feature];",
+  "      }",
+  "    } else if (neuron < 50u) {",
+  "      sum = sum + inputValues[inputBase + 120u + neuron - 40u];",
+  "    } else {",
+  "      sum = sum + inputValues[inputBase + 130u + neuron - 50u];",
+  "    }",
+  "    score = score + max(sum, 0.0) * outputWeights[neuron];",
   "  }",
   "  results[item] = score;",
   "}"
-].join("\n");
+].join(\"\\n\");
 
 const POSITION_BONUS = {
   chick: [0, 45, 95, 155],
@@ -349,7 +354,6 @@ class GPUAIEngine {
       };
 
       this.weightBuffers = {
-        input: makePersistentBuffer(network.inputWeights),
         bias: makePersistentBuffer(network.hiddenBias),
         output: makePersistentBuffer(network.outputWeights)
       };
@@ -476,11 +480,10 @@ class GPUAIEngine {
         layout: this.pipeline.getBindGroupLayout(0),
         entries: [
           { binding: 0, resource: { buffer: inputBuffer } },
-          { binding: 1, resource: { buffer: this.weightBuffers.input } },
-          { binding: 2, resource: { buffer: this.weightBuffers.bias } },
-          { binding: 3, resource: { buffer: this.weightBuffers.output } },
-          { binding: 4, resource: { buffer: outputBuffer } },
-          { binding: 5, resource: { buffer: paramsBuffer } }
+          { binding: 1, resource: { buffer: this.weightBuffers.bias } },
+          { binding: 2, resource: { buffer: this.weightBuffers.output } },
+          { binding: 3, resource: { buffer: outputBuffer } },
+          { binding: 4, resource: { buffer: paramsBuffer } }
         ]
       });
 
