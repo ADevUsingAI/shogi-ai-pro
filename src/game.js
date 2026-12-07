@@ -201,16 +201,6 @@ export class Game {
         for (let col = 0; col < COLS; col++) {
           if (this.board[row][col]) continue;
 
-          if (type === "chick") {
-            const lastRank = side === HUMAN ? 0 : ROWS - 1;
-            if (row === lastRank) continue;
-
-            const hasUnpromotedChickInFile = this.board.some(line =>
-              line[col]?.owner === side && line[col]?.type === "chick"
-            );
-            if (hasUnpromotedChickInFile) continue;
-          }
-
           moves.push({
             drop: handIndex,
             type,
@@ -308,8 +298,8 @@ export class Game {
     const repetitions = (this.positionHistory.get(key) || 0) + 1;
     this.positionHistory.set(key, repetitions);
 
-    if (repetitions >= 4) {
-      this.drawReason = "同一局面が4回出現したため、千日手です。";
+    if (repetitions >= 3) {
+      this.drawReason = "同一局面が3回出現したため、千日手です。";
       return this;
     }
 
