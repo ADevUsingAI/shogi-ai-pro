@@ -57,6 +57,27 @@ test.describe("こどもしょうぎ AI — ブラウザー動作検査", () => 
   });
 
 
+  test("持ち駒をタップ選択して空きマスへ打てる", async ({ page }) => {
+    await page.goto("/");
+    // Human captures the opposing chick, then the computer makes a legal
+    // manual-mode move so the human can use the captured piece.
+    await page.locator('#board .cell[data-row="2"][data-col="1"]').click();
+    await page.locator('#board .cell[data-row="1"][data-col="1"]').click();
+    await expect(page.locator("#player-hand .piece")).toHaveCount(1);
+
+    await page.locator('#board .cell[data-row="0"][data-col="0"]').click();
+    await page.locator('#board .cell[data-row="1"][data-col="0"]').click();
+
+    const handPiece = page.locator("#player-hand .piece").first();
+    await handPiece.click();
+    await expect(handPiece).toHaveClass(/chosen/);
+    await page.locator('#board .cell[data-row="2"][data-col="1"]').click();
+
+    await expect(page.locator("#player-hand .piece")).toHaveCount(0);
+    await expect(page.locator('#board .cell[data-row="2"][data-col="1"] .piece')).toHaveCount(1);
+    await expect(page.locator('#board .cell[data-row="2"][data-col="1"] .piece')).toHaveAttribute("data-type","chick");
+  });
+
   test("ドラッグ＆ドロップでも一手だけ処理される", async ({ page }) => {
     await page.goto("/");
     const source = page.locator('#board .cell[data-row="2"][data-col="1"] .piece');
