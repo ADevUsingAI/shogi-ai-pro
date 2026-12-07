@@ -206,6 +206,8 @@ test("PWAのHTML・マニフェスト・Service Workerの参照先が整合す�
   assert.ok(diagnosticHtml.includes('src="./src/gpu-check.js"'));
   assert.match(diagnosticScript, /GPUAI.init/);
   assert.match(diagnosticScript, /GPUAI.ready/);
+  assert.match(diagnosticScript, /document.querySelector\(selector\)/);
+  assert.doesNotMatch(diagnosticScript, /getElementById\(id\)/);
   assert.match(appSource, /pointerCancel/);
   assert.ok(appSource.includes("Math.hypot"));
   assert.ok(existsSync(new URL("../gpu-check.html", import.meta.url)));
