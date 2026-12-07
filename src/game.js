@@ -27,7 +27,6 @@ export const DIRECTIONS = {
 };
 
 const PIECE_CODES = Object.fromEntries(PIECES.map((piece, index) => [piece, String(index)]));
-const CODE_PIECES = Object.fromEntries(PIECES.map((piece, index) => [String(index), piece]));
 
 function inside(row, col) {
   return row >= 0 && row < ROWS && col >= 0 && col < COLS;
@@ -103,6 +102,10 @@ export class Game {
       }
       return { type: piece.type, owner: piece.owner };
     }));
+    for (const side of [HUMAN, COMPUTER]) {
+      const lions = this.board.flat().filter(piece => piece?.type === "lion" && piece.owner === side).length;
+      if (lions !== 1) throw new TypeError("各プレイヤーのライオンは1枚必要です。");
+    }
     this.hands = hands.map(hand => hand.slice());
     this.turn = turn;
     this.winner = null;
