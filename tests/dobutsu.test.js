@@ -257,7 +257,7 @@ test("全駒種の移動方向を先手・後手それぞれで全方向検査",
       }
       const game = new Game();
       game.setPosition(board, [[], []], side);
-      const actual = game.legalMoves(side)
+      const actual = game.generatePseudoMoves(side)
         .filter(move => move.from?.[0] === from[0] && move.from?.[1] === from[1])
         .map(move => move.to.map((value, axis) => value - from[axis]).join(","))
         .sort();
