@@ -498,18 +498,20 @@ const UI = {
       ghost
     };
 
-    if (cell) this.selectBoardPiece(from[0], from[1]);
-    else this.selectHandPiece(from, side);
-
+    // Do not redraw the source piece on pointerdown. On iOS Safari that
+    // can detach the original touch target and make tap-to-select unreliable.
+    // A normal tap is handled by click; selection is prepared only for a drag.
     this.pointerMove(event);
-    event.preventDefault();
   },
 
   pointerMove(event) {
     if (!this.drag || event.pointerId !== this.drag.pointerId) return;
     event.preventDefault();
-    if (Math.hypot(event.clientX - this.drag.startX, event.clientY - this.drag.startY) > 8) {
+    if (Math.hypot(event.clientX - this.drag.startX, event.clientY - this.drag.startY) > 8 &&
+        !this.drag.moved) {
       this.drag.moved = true;
+      if (this.drag.isDrop) this.selectHandPiece(this.drag.from, this.drag.side);
+      else this.selectBoardPiece(this.drag.from[0], this.drag.from[1]);
     }
     this.drag.ghost.style.left = event.clientX + "px";
     this.drag.ghost.style.top = event.clientY + "px";
@@ -522,8 +524,17 @@ const UI = {
     this.drag = null;
     drag.ghost.remove();
 
+    if (!drag.moved) return;
     const targetCell = document.elementFromPoint(event.clientX, event.clientY)?.closest(".cell");
     if (!targetCell) return;
+
+    // Rebuild legal targets if a drag was started before a layout/browser
+    // event changed the selection state.
+    if (drag.isDrop && this.selectedHand === null) {
+      this.selectHandPiece(drag.from, drag.side);
+    } else if (!drag.isDrop && !this.selected) {
+      this.selectBoardPiece(drag.from[0], drag.from[1]);
+    }
 
     const row = Number(targetCell.dataset.row);
     const col = Number(targetCell.dataset.col);
