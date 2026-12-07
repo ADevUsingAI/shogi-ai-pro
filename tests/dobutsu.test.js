@@ -244,10 +244,16 @@ test("全駒種の移動方向を先手・後手それぞれで全方向検査",
   for (const side of [HUMAN, COMPUTER]) {
     for (const [type, offsets] of Object.entries(vectors)) {
       const board = emptyBoard();
-      board[side === HUMAN ? 3 : 0][0] = { type: "lion", owner: HUMAN };
-      board[side === HUMAN ? 0 : 3][2] = { type: "lion", owner: COMPUTER };
       const from = side === HUMAN ? [2, 1] : [1, 1];
-      board[from[0]][from[1]] = { type, owner: side };
+      if (type === "lion") {
+        board[from[0]][from[1]] = { type: "lion", owner: side };
+        const enemyLion = side === HUMAN ? [0, 0] : [3, 2];
+        board[enemyLion[0]][enemyLion[1]] = { type: "lion", owner: 1 - side };
+      } else {
+        board[side === HUMAN ? 3 : 0][0] = { type: "lion", owner: HUMAN };
+        board[side === HUMAN ? 0 : 3][2] = { type: "lion", owner: COMPUTER };
+        board[from[0]][from[1]] = { type, owner: side };
+      }
       const game = new Game();
       game.setPosition(board, [[], []], side);
       const actual = game.legalMoves(side)
