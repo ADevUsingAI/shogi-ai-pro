@@ -54,7 +54,7 @@ export const WGSL = [
   "  }",
   "  results[item] = score;",
   "}"
-].join(\"\\n\");
+].join("\n");
 
 const POSITION_BONUS = {
   chick: [0, 45, 95, 155],
